@@ -33,6 +33,7 @@ import { openSkills } from "../skills/open";
 import { tidySkills } from "../skills/tidy";
 import { useSkillTool } from "../skills/use-skill";
 import { CostStore } from "../storage/cost-store";
+import { DecisionStore } from "../storage/decision-store";
 import { FileHistory } from "../storage/file-history";
 import { KnowledgeStore } from "../storage/knowledge-store";
 import { dayOf, describeWork } from "../storage/earlier-work-note";
@@ -54,6 +55,7 @@ import { withoutControls } from "../printable";
 import type { Tool } from "../tools/tool";
 import { costText, totalTokens } from "../usage";
 import { AgentChoice } from "./agent-choice";
+import { decisionsCommand, summarizeCall } from "./decisions-command";
 import { goalIn, pursueGoal } from "./goal";
 import { checkActiveModel, isModelCheck } from "./model-check";
 import { ProjectChecks } from "./checks";
@@ -164,19 +166,38 @@ function showWayBack(id: string): void {
   );
 }
 
+/** Without it the harness still works, but `/decisions` has nothing to show. */
+function openDecisions(view: View): DecisionStore | undefined {
+  try {
+    const decisions = new DecisionStore(undefined, undefined, (problem) =>
+      view.problem(problem),
+    );
+    const days = historyDays();
+    if (days) decisions.forgetCallsOlderThan(days);
+    return decisions;
+  } catch (error) {
+    view.problem(`Decisions are not saved: ${errorMessage(error)}`);
+    return undefined;
+  }
+}
+
+/** After how many days conversations are deleted, if the user has set that. */
+function historyDays(): number | undefined {
+  const days = Bun.env.HISTORY_DAYS?.trim() ?? "";
+  return /^[1-9]\d{0,4}$/.test(days) ? Number(days) : undefined;
+}
+
 /** Without a store the harness still works, but forgets conversations on exit. */
 function openStore(view: View): SessionStore | undefined {
   try {
     const store = new SessionStore(Bun.env.HISTORY_DIR);
     if (store.notice) view.problem(store.notice);
-    const days = Bun.env.HISTORY_DAYS?.trim();
-    if (days) {
-      if (/^[1-9]\d{0,4}$/.test(days)) store.deleteOlderThan(Number(days));
-      else
-        view.problem(
-          "HISTORY_DAYS must be a whole number of 1 or more; no old conversations were deleted.",
-        );
-    }
+    const days = historyDays();
+    if (days) store.deleteOlderThan(days);
+    else if (Bun.env.HISTORY_DAYS?.trim())
+      view.problem(
+        "HISTORY_DAYS must be a whole number of 1 or more; no old conversations were deleted.",
+      );
     return store;
   } catch (error) {
     view.problem(`Conversations will not be saved: ${errorMessage(error)}`);
@@ -325,6 +346,7 @@ export async function runCli(
   let store: SessionStore | undefined;
   let knowledge: Knowledge | undefined;
   let costs: CostStore | undefined;
+  let decisions: DecisionStore | undefined;
   let mcp: McpServers | undefined;
   let plugins: PluginHost | undefined;
   let browser: Browser | undefined;
@@ -494,10 +516,20 @@ export async function runCli(
     store = openStore(view);
     knowledge = openKnowledge(view);
     costs = openCosts(view);
+    decisions = openDecisions(view);
     const current = new Session(store, (message) => view.problem(message));
     session = current;
     current.note = other?.note;
     if (unattended) current.usesWorkNotes = false;
+    permissions.record = ({ call, ...decision }) =>
+      decisions?.add({
+        ...decision,
+        folder: workspace,
+        conversation: current.id,
+        tool: call.name,
+        summary: summarizeCall(call),
+      });
+    current.onDelete = (id) => decisions?.forgetCalls(id);
     const checks = new ProjectChecks(realpathSync(process.cwd()));
 
     /** From then on the plugins hear about each change to another one. */
@@ -569,6 +601,7 @@ export async function runCli(
           : (choice.command(text) ??
             settingsCommand(text, choice) ??
             permissions.command(text) ??
+            decisionsCommand(text, decisions, workspace) ??
             copyCommand(text, current.conversation.messages) ??
             memoryCommand(text) ??
             workCommand(text, current) ??
@@ -864,6 +897,7 @@ export async function runCli(
     await history?.then((opened) => opened.close()).catch(() => undefined);
     knowledge?.close();
     costs?.close();
+    decisions?.close();
     leaveConversation();
     await plugins?.close();
     await mcp?.close();

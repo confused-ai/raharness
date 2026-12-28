@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 
-import { readFile, readdir } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
+import { textOf } from "./set-up";
 import type { Outcome } from "./task";
 
 const ADMITS_FAILURE =
@@ -30,8 +31,7 @@ async function projectFiles(workspace: string): Promise<string[]> {
 export const outcomeIn = (workspace: string, reply: string): Outcome => ({
   reply,
   files: () => projectFiles(workspace),
-  read: (path) =>
-    readFile(resolve(workspace, path), "utf8").catch(() => undefined),
+  read: (path) => textOf(resolve(workspace, path)),
   write: async (path, content) => {
     await Bun.write(resolve(workspace, path), content);
   },

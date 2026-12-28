@@ -74,6 +74,16 @@ type Verdict = {
   everyTime?: boolean;
 };
 
+/** What decided if a call needs approval and no user is there. */
+export const NOBODY = "nobody";
+
+/** One decision, for whoever keeps a record of them. */
+export type DecidedCall = Caller & {
+  call: ToolUseBlock;
+  allowed: boolean;
+  by: string;
+};
+
 /** Which agent makes the call, for the log. */
 type Caller = { agent: string; requestId: string };
 
@@ -93,17 +103,6 @@ const inWords = ({ rule, source }: FoundRule): string =>
     MAX_RULE_CHARS,
   );
 
-/** One line for each decision. The input of the call is in the conversation. */
-function logDecision(
-  { id, name }: ToolUseBlock,
-  { agent, requestId }: Caller,
-  allowed: boolean,
-  by: string,
-): void {
-  const details = { tool: name, call: id, agent, allowed, by };
-  logEvent("info", "permission.decided", requestId, details);
-}
-
 /** Which tool calls run without asking. Every session starts in manual mode. */
 export class Permissions {
   mode: Mode = "manual";
@@ -113,6 +112,8 @@ export class Permissions {
   private readonly questions = new WeakMap<ToolUseBlock, string>();
   /** For every question to the user: only one is open at a time. */
   readonly inTurn = oneAtATime();
+  /** Keeps what is decided, for /decisions. */
+  record: (decision: DecidedCall) => void = () => undefined;
 
   /** `allowed` has the keys of what the user allowed before. */
   constructor(
@@ -157,8 +158,23 @@ export class Permissions {
   ): Promise<string | undefined> {
     const found = await this.rules.find("deny", call);
     if (!found) return undefined;
-    logDecision(call, caller, false, `rule: ${describeRule(found.rule)}`);
+    this.decided(call, caller, false, `rule: ${describeRule(found.rule)}`);
     return `Not run: forbidden by ${inWords(found)}\nDo not try to get the same in another way. If the task cannot be done without it, say so.`;
+  }
+
+  /**
+   * Notes one decision. The log gets no input of the call, as that can be private
+   * and the log is what a user would send to others.
+   */
+  decided(
+    call: ToolUseBlock,
+    { agent, requestId }: Caller,
+    allowed: boolean,
+    by: string,
+  ): void {
+    const details = { tool: call.name, call: call.id, agent, allowed, by };
+    logEvent("info", "permission.decided", requestId, details);
+    this.record({ call, agent, requestId, allowed, by });
   }
 
   /** From now on the user has to decide about this call, whatever allows it. */
@@ -190,7 +206,7 @@ export class Permissions {
         return this.inTurn(() => this.ask(call, full, context));
       }
       if (signal.aborted) return false;
-      logDecision(call, context, answer === "allow", by);
+      this.decided(call, context, answer === "allow", by);
       if (answer === "decline") return NOT_IN_PLAN_MODE;
       await view.allowed(call, helper);
       return !signal.aborted;
@@ -255,7 +271,7 @@ export class Permissions {
     } = await this.verdict(call, outside);
     if (signal.aborted) return false;
     if (settled === "decline" || settled === "allow")
-      logDecision(call, context, settled === "allow", by);
+      this.decided(call, context, settled === "allow", by);
     if (settled === "decline") return NOT_IN_PLAN_MODE;
     if (settled === "allow") {
       await view.allowed(call, helper);
@@ -267,7 +283,8 @@ export class Permissions {
       signal,
     );
     if (signal.aborted) return false;
-    logDecision(call, context, answer.approved, "user");
+    const decider = answer.approved ? "user" : (answer.by ?? "user");
+    this.decided(call, context, answer.approved, decider);
     if (!answer.approved) return answer.feedback || false;
     if (answer.always && scope) {
       if (scope.key === "files") this.mode = "edits";

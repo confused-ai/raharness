@@ -1,7 +1,7 @@
 ---
 description: Organize or tidy up many files, such as downloads, photos or invoices, and find duplicates, without losing any. Use when the user wants a mess cleaned up, or files moved or sorted by a rule.
 metadata:
-  keywords: "downloads, desktop folder, my desktop, tidy up my, my folders, organize my files, organize the files, sort my files, sort the files, organize files, duplicate files, duplicate photos, duplicates and, rename all, rename these, rename the files, sort the photos, sort my photos, photos by, scans, folder is a mess, into folders, folder structure, clean up my downloads, clean up my desktop, messy folder, archive old files, free up space, sort everything, by date and, documents folder, pictures folder, folder is chaos, chaos"
+  keywords: "downloads, desktop folder, my desktop, tidy up my, my folders, organize my files, organize the files, sort my files, sort the files, organize files, duplicate files, duplicate photos, duplicates and, rename all, rename these, rename the files, sort the photos, sort my photos, photos by, scans, folder is a mess, into folders, folder structure, clean up my downloads, clean up my desktop, messy folder, archive old files, free up space, sort everything, by date and, documents folder, pictures folder, folder is chaos, chaos, sort my pictures, sort the pictures, sort these, sort all my"
 ---
 
 Lost files cannot be made up for, so plan first and move later.

@@ -1,7 +1,7 @@
 ---
 description: Make an image or edit a picture, such as a poster, logo, thumbnail, illustration, product photo, icon or banner. Use when the user wants something drawn, designed as a graphic, or a photo changed, resized or converted.
 metadata:
-  keywords: "image, picture, photo, logo, poster, flyer, banner, icon, thumbnail, illustration, illustrate, drawing, draw a, draw me, sketch, painting, wallpaper, birthday card, greeting card, invitation card, paint a, paint me, portrait, sticker, cartoon, comic, avatar, cover art, book cover, album cover, mockup, background of this, t-shirt design, graphic"
+  keywords: "image, picture, photo, logo, poster, flyer, banner, icon, thumbnail, illustration, illustrate, drawing, draw a, draw me, sketch, painting, wallpaper, birthday card, greeting card, invitation card, paint a, paint me, portrait, sticker, cartoon, comic, avatar, cover art, book cover, album cover, mockup, background of this, t-shirt design, graphic, heic"
 ---
 
 1. Choose the way that fits:

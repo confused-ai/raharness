@@ -57,12 +57,29 @@ you; the others go on meanwhile.
 Say a number to change one part, also while it works: `#7 keep this to three bullets`. Type
 `#` to choose from the list. Questions that make nothing show no tiles.
 
+### What it checks
+
+For code, Raharness runs your project's checks, such as the tests, before it says that work is
+done. For documents and research it compares what it wrote with what it read: whether the web
+pages it cites were really opened, links lead to files, totals add up, and numbers are in a source.
+
+The line at the end says what came out. **Verified** names what was checked, and only that: read
+the text yourself. **Look at this** names something you should look at, for example a number that
+it worked out itself. **Checks failed** means that it could not put something right.
+
 ### What commands of the agent can reach
 
 They run in a sandbox without internet. If one needs it, such as `npm install`, the agent
 asks you for the exact sites, for example `registry.npmjs.org`, and the command reaches only
-those. This works on macOS so far. The details and the limits are in
+those. The details and the limits are in
 [the design](harness-spec.md#523-internet-for-commands--srcgate).
+
+### What was allowed
+
+`/decisions` shows which calls were allowed or refused in this folder, and who decided: you, a
+rule, a plugin, the mode, or nobody because nobody was there. `/decisions refused` shows only what
+did not run, and `/decisions all` also other folders. The agent cannot change this record. When you
+delete a conversation, its decisions stay, but no longer say what the calls were about.
 
 ### Plugins
 

@@ -4,6 +4,7 @@ import { sitesOf } from "../permissions/sites";
 import { printable, showHidden } from "../printable";
 import { approvalScope, type ApprovalScope } from "./approval";
 import type { Command } from "./commands";
+import { NOBODY } from "./permissions";
 import type {
   Approval,
   ApprovalRequest,
@@ -59,7 +60,7 @@ export abstract class UnattendedView implements View {
     const refused = { key: allowable?.key, label };
     if (!this.refused.some((each) => each.label === label))
       this.refused.push(refused);
-    return { approved: false, feedback: this.refusal };
+    return { approved: false, feedback: this.refusal, by: NOBODY };
   }
 
   async choose(): Promise<undefined> {

@@ -257,6 +257,30 @@ installedTest(
   },
 );
 
+// On Linux the program itself opens the way to the gate, inside the sandbox.
+test.skipIf(!archive || isWindows)(
+  "a command reaches the gate for its sites, and nothing else",
+  async () => {
+    const workspace = join(base, "sites");
+    await mkdir(workspace);
+    using model = startModel([
+      call("run_command", {
+        command: "pwd; curl -sS https://other.example.com/",
+        sites: ["site.example.com"],
+      }),
+      answer("Tried it"),
+    ]);
+    await run(
+      [program, "--plain"],
+      { ...systemEnv(base), AUTH_TOKEN: "test-token", BASE_URL: model.url },
+      { cwd: workspace, input: "go\n/exit\n" },
+    );
+    const result = JSON.stringify(lastMessage(model.requests[1]));
+    expect(result).toContain(workspace);
+    expect(result).toContain("not in sites: other.example.com.");
+  },
+);
+
 installedTest("does one task and prints only the answer", async () => {
   const workspace = join(base, "one-shot");
   await mkdir(workspace);

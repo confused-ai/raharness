@@ -404,12 +404,13 @@ async function reportOn(
   return report;
 }
 
-async function checkWork({
-  verification,
-  requestId,
-}: StepOptions): Promise<Verdict | undefined> {
+async function checkWork(
+  { verification, requestId, system }: StepOptions,
+  { messages }: Conversation,
+  reply: string,
+): Promise<Verdict | undefined> {
   const startedAt = performance.now();
-  const verdict = await verification?.verify();
+  const verdict = await verification?.verify({ messages, system, reply });
   if (verdict)
     logEvent("info", "work.checked", requestId, {
       status: verdict.status,
@@ -592,7 +593,8 @@ export async function runAgentTurn(
         continue;
       }
       if (!continues) {
-        const verdict = await checkWork(stepOptions);
+        const reply = [...parts, text].join("");
+        const verdict = await checkWork(stepOptions, conversation, reply);
         const canRepair = response.stop_reason === "end_turn" && !earlyStop;
         const report = canRepair
           ? repairs.next(verdict?.failure, limits.maxHistoryChars)
@@ -600,7 +602,7 @@ export async function runAgentTurn(
         if (!report)
           return {
             conversation: forNextTurn(conversation),
-            text: [...parts, text].join(""),
+            text: reply,
             stopReason: response.stop_reason,
             verdict,
           };
@@ -635,7 +637,7 @@ export async function runAgentTurn(
         conversation: forNextTurn(conversation),
         text: report,
         stopReason: earlyStop,
-        verdict: await checkWork(stepOptions),
+        verdict: await checkWork(stepOptions, conversation, report),
       };
     }
   } catch (error) {

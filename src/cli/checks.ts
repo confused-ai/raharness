@@ -170,7 +170,7 @@ export class ProjectChecks {
     // Worth knowing once, but not after every change.
     const isKnown = this.hasSaidNone;
     if (isAfter) this.hasSaidNone = true;
-    return { reason, isWanted: isKnown };
+    return { reason, isWanted: isKnown, areMissing: true };
   }
 
   private use(use: Check[], found: Check[]): string {

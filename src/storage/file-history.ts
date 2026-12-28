@@ -151,6 +151,43 @@ export class FileHistory {
     return changes;
   }
 
+  /** What was in a text file. Undefined if it is not in that version. */
+  async read(tree: string, path: string): Promise<string | undefined> {
+    return this.store
+      .run(["cat-file", "blob", `${tree}:${path}`], { index: this.index })
+      .catch(() => undefined);
+  }
+
+  /**
+   * Follows files that are gone by what was in them: `moved` counts those that
+   * are now somewhere else, and `lost` names those that are nowhere.
+   */
+  async gone(
+    from: string,
+    to: string,
+  ): Promise<{ moved: number; lost: string[] }> {
+    if (from === to) return { moved: 0, lost: [] };
+    const options = { index: this.index };
+    const parts = (
+      await this.store.run(
+        ["diff-tree", "-r", "-z", "--no-renames", "--diff-filter=D", from, to],
+        options,
+      )
+    ).split("\0");
+    if (parts.length < 2) return { moved: 0, lost: [] };
+    const kept = new Set(
+      (await this.store.run(["ls-tree", "-r", "-z", to], options))
+        .split("\0")
+        .map((entry) => entry.split(/[ \t]/)[2]),
+    );
+    const lost: string[] = [];
+    let moved = 0;
+    for (let index = 0; index + 1 < parts.length; index += 2)
+      if (kept.has(parts[index]!.split(" ")[2])) moved++;
+      else lost.push(parts[index + 1]!);
+    return { moved, lost };
+  }
+
   /**
    * Makes files what they were in `tree`. `changes` are those from the version of
    * now to `tree`. Returns the files that could not be brought back.

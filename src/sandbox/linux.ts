@@ -2,6 +2,7 @@ import { lstat, realpath, rename } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { errorCode } from "../errors";
+import { GATE_HELPER, isInstalled } from "../installed";
 import { findProgram } from "../outside-programs";
 import { isWithin } from "../paths";
 import { inputFor, type SandboxOptions, type SandboxedCommand } from "./index";
@@ -12,8 +13,39 @@ import {
   type ReadableFolder,
 } from "./protected-paths";
 
-export const NO_SITES_HERE =
-  "Commands can use the internet only on macOS so far, so leave out sites. Use fetch_url for web pages, or ask the user to run the command.";
+/** Where the sandbox shows what a command needs to reach its gate. */
+const HELPER = {
+  folder: "/run/raharness",
+  program: "/run/raharness/program",
+  source: "/run/raharness/gate-helper.ts",
+  socket: "/run/raharness/gate.sock",
+};
+
+/** The mounts for the helper, and the command as the helper starts it. */
+function besideGate(
+  { port, socket }: { port: number; socket?: string },
+  workspace: string,
+  command: string[],
+): { mounts: string[]; command: string[] } {
+  if (!socket) throw new Error("The gate of this command has no socket.");
+  const source = resolve(import.meta.dir, "gate-helper.ts");
+  return {
+    mounts: [
+      // It may be in the home folder, which is hidden.
+      ...["--ro-bind", process.execPath, HELPER.program],
+      ...(isInstalled ? [] : ["--ro-bind", source, HELPER.source]),
+      ...["--ro-bind", socket, HELPER.socket],
+    ],
+    command: [
+      HELPER.program,
+      ...(isInstalled ? [GATE_HELPER] : ["--no-env-file", HELPER.source]),
+      String(port),
+      HELPER.socket,
+      workspace,
+      ...command,
+    ],
+  };
+}
 
 /** Identifies files independently of their path. */
 async function fileIds(paths: string[]): Promise<Map<string, string>> {
@@ -62,6 +94,7 @@ export function bubblewrapArgs(
   command: string[],
   readOnly = false,
   readable: ReadableFolder[] = [],
+  gate?: SandboxOptions["gate"],
 ): string[] {
   const bind = readOnly ? "--ro-bind" : "--bind";
   const args = [
@@ -118,8 +151,18 @@ export function bubblewrapArgs(
     args.push("--ro-bind", "/dev/null", path);
   for (const path of protectedPaths.gitControl)
     args.push("--ro-bind", path, path);
-  args.push("--dev", "/dev", "--proc", "/proc", "--chdir", workspace);
-  return [...args, ...command];
+  args.push("--dev", "/dev", "--proc", "/proc");
+  if (!gate) return [...args, "--chdir", workspace, ...command];
+  const beside = besideGate(gate, workspace, command);
+  // The helper does not start in the workspace: Bun would run code that a
+  // bunfig.toml there names.
+  return [
+    ...args,
+    ...beside.mounts,
+    "--chdir",
+    HELPER.folder,
+    ...beside.command,
+  ];
 }
 
 export async function spawnInBubblewrap(
@@ -128,8 +171,6 @@ export async function spawnInBubblewrap(
   env: Record<string, string>,
   options: SandboxOptions = {},
 ): Promise<SandboxedCommand> {
-  // It has no way to the gate: every command has a network of its own.
-  if (options.gatePort) throw new Error(NO_SITES_HERE);
   const bubblewrap = findProgram("bwrap", workspace);
   if (!bubblewrap)
     throw new Error(
@@ -150,6 +191,7 @@ export async function spawnInBubblewrap(
         shellArgs,
         options.readOnly,
         await findReadableFolders(workspace, options.readable),
+        options.gate,
       ),
     ],
     {

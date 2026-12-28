@@ -1,7 +1,7 @@
 ---
 description: Find a name for a company, startup, product or project and check whether its domain is free. Use when the user needs a brand name or a domain, or wants to know if a domain is available.
 metadata:
-  keywords: "domain, domain name, company name, business name, brand name, call my new, call our new, name my startup, name for a startup, food startup, suggest names, is available, still available, is taken, name ideas, what to call, call my company, name for my startup, name for our startup, name for my company, name for our company, name for my product, name for our product, name for my shop, name for our shop"
+  keywords: "domain, domain name, company name, business name, brand name, call my new, call our new, name my startup, name for a startup, food startup, suggest names, is available, still available, is taken, name ideas, what to call, call my company, name for my startup, name for our startup, name for my company, name for our company, name for my product, name for our product, name for my shop, name for our shop, com free, com available, com taken, org free, net free, io free, isn't taken, not taken, not yet taken, need a name for"
 ---
 
 1. Ask in one message: what it does, for whom, which feeling the name should give, countries and languages, which endings are fine (.com, .io, a country), names they like and dislike.

@@ -93,7 +93,7 @@ export async function startShell(
     workspace,
     { ...gate?.env, ...ownEnv, ...identity, ...env },
     localhost,
-    { readable, gatePort: gate?.port },
+    { readable, gate },
   ).catch(async (error: unknown) => {
     await gate?.close();
     throw error;

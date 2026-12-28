@@ -27,21 +27,21 @@ Three rules decide every design question:
 
 Typecheck is clean; 972 tests pass, 11 are skipped (10 of them test a built program, and pass there).
 
-| Part            | Status | What is there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | What is missing                             |
-| --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Agent loop      | Done   | Step and token limits, parallel calls, with those that depend on each other one after another, cancel, crash journal, stopping a model that repeats itself, going on after a reply that was cut off, a report whenever a limit ends the turn                                                                                                                                                                                                                                                                                                                                                                              | –                                           |
-| Model layer     | Done   | 18 providers through the AI SDK, retries, silence timeout and then an answer without thinking, fallback models, a profile for each model, repair of broken tool calls, `/model check`                                                                                                                                                                                                                                                                                                                                                                                                                                     | –                                           |
-| Context         | Done   | A budget from the context window, summaries, shortening one long turn, recovery from overflow, a state note written by the harness                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | –                                           |
-| Tools           | Done   | 13 built-in tools, `create_media` with a key or on macOS, `web_search` with a key, `use_browser` with a browser of the Chrome family, `delegate`, `remember`, `forget`, `use_skill`, `search_conversations`, `schedule_task`, MCP with sign-in in the browser, plugins; input checked with zod; start and end of long output, all of it in a file; edits that forgive white space, never of a version that the model has not seen; files are written all at once or not at all; `read_file` shows images; search follows `.gitignore` and shows first where a name is defined; `code_map` shows the most used definitions | –                                           |
-| Tools on demand | Done   | With many MCP and plugin tools, only those that fit the message are sent, and `find_tools` finds the rest; servers start when first used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Everything                                  |
-| Skills          | Done   | 41 built in, and those of the user, of plugins and of a project (once allowed): `use_skill`, `/<name>`, `/skill`, `/skills`; `/skills find` and `/skills add` from GitHub, skills.sh or a folder; the harness names those that fit a message; an agent can have its own                                                                                                                                                                                                                                                                                                                                                   | Limiting tools                              |
-| Memory          | Done   | Facts for every folder and for this one, each approved; the newest are always sent, older ones when they fit the message; replacing and forgetting; rules from what the user corrects and from problems that come back, saved by itself; notes on similar earlier work; `/memory`, `/memory work`                                                                                                                                                                                                                                                                                                                         | –                                           |
-| Permissions     | Done   | Manual, plan, accept-edits and auto modes; "don't ask again"; deny, ask and allow rules; a judge model of its own; one log line per decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | –                                           |
-| Guardrails      | Done   | OS sandbox (macOS, Linux), no network for commands (localhost, or chosen sites, if approved), secret filter, private-address block, plugin guards, asking before data leaves once outside text was read                                                                                                                                                                                                                                                                                                                                                                                                                   | –                                           |
-| Verification    | Done   | The project's own typecheck, linter and tests, before the first change and after the last one; the harness sets the status; up to 3 rounds of corrections; `/checks`; with `/goal` also a reviewer agent                                                                                                                                                                                                                                                                                                                                                                                                                  | Showing that what no test covers is wrong   |
-| Prompt          | Done   | Five short agents (793 to 1,274 characters), `AGENTS.md` and `CLAUDE.md`, also those of subfolders                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Little. Keep it short                       |
-| Persistence     | Done   | Append-only JSONL with checkpoints, SQLite index, full-text search over past conversations, resume after a crash, `/undo` for a message and its file changes, `/fork`                                                                                                                                                                                                                                                                                                                                                                                                                                                     | –                                           |
-| Evals           | Done   | 19 tasks, `bun run evals`; unit tests with a fake model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 11 more tasks; a run on a small local model |
+| Part            | Status | What is there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | What is missing                           |
+| --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Agent loop      | Done   | Step and token limits, parallel calls, with those that depend on each other one after another, cancel, crash journal, stopping a model that repeats itself, going on after a reply that was cut off, a report whenever a limit ends the turn                                                                                                                                                                                                                                                                                                                                                                              | –                                         |
+| Model layer     | Done   | 18 providers through the AI SDK, retries, silence timeout and then an answer without thinking, fallback models, a profile for each model, repair of broken tool calls, `/model check`                                                                                                                                                                                                                                                                                                                                                                                                                                     | –                                         |
+| Context         | Done   | A budget from the context window, summaries, shortening one long turn, recovery from overflow, a state note written by the harness                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | –                                         |
+| Tools           | Done   | 13 built-in tools, `create_media` with a key or on macOS, `web_search` with a key, `use_browser` with a browser of the Chrome family, `delegate`, `remember`, `forget`, `use_skill`, `search_conversations`, `schedule_task`, MCP with sign-in in the browser, plugins; input checked with zod; start and end of long output, all of it in a file; edits that forgive white space, never of a version that the model has not seen; files are written all at once or not at all; `read_file` shows images; search follows `.gitignore` and shows first where a name is defined; `code_map` shows the most used definitions | –                                         |
+| Tools on demand | Done   | With many MCP and plugin tools, only those that fit the message are sent, and `find_tools` finds the rest; servers start when first used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Everything                                |
+| Skills          | Done   | 41 built in, and those of the user, of plugins and of a project (once allowed): `use_skill`, `/<name>`, `/skill`, `/skills`; `/skills find` and `/skills add` from GitHub, skills.sh or a folder; the harness names those that fit a message; an agent can have its own                                                                                                                                                                                                                                                                                                                                                   | Limiting tools                            |
+| Memory          | Done   | Facts for every folder and for this one, each approved; the newest are always sent, older ones when they fit the message; replacing and forgetting; rules from what the user corrects and from problems that come back, saved by itself; notes on similar earlier work; `/memory`, `/memory work`                                                                                                                                                                                                                                                                                                                         | –                                         |
+| Permissions     | Done   | Manual, plan, accept-edits and auto modes; "don't ask again"; deny, ask and allow rules; a judge model of its own; one log line per decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | –                                         |
+| Guardrails      | Done   | OS sandbox (macOS, Linux), no network for commands (localhost, or chosen sites, if approved), secret filter, private-address block, plugin guards, asking before data leaves once outside text was read                                                                                                                                                                                                                                                                                                                                                                                                                   | –                                         |
+| Verification    | Done   | The project's own typecheck, linter and tests, before the first change and after the last one; the harness sets the status; up to 3 rounds of corrections; `/checks`; with `/goal` also a reviewer agent                                                                                                                                                                                                                                                                                                                                                                                                                  | Showing that what no test covers is wrong |
+| Prompt          | Done   | Five short agents (793 to 1,274 characters), `AGENTS.md` and `CLAUDE.md`, also those of subfolders                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Little. Keep it short                     |
+| Persistence     | Done   | Append-only JSONL with checkpoints, SQLite index, full-text search over past conversations, resume after a crash, `/undo` for a message and its file changes, `/fork`                                                                                                                                                                                                                                                                                                                                                                                                                                                     | –                                         |
+| Evals           | Done   | 29 tasks, `bun run evals`; unit tests with a fake model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | More attempts on a small local model      |
 
 ### Defects found first, now fixed
 
@@ -138,6 +138,25 @@ Claude Haiku 5.5, one attempt each, so this finds defects and compares nothing.
 3. A content filter of the provider stopped the reply, and the user was not told. Now they are.
    The harness does not try to get past a filter.
 
+### Compared with other agents
+
+18 tasks, 3 attempts each, all with Claude Haiku 5.5 and the settings that each comes with. Cost is
+the mean for one attempt.
+
+| Agent       | Day     | Solved   | k tokens | k tokens written | Cost    | Seconds |
+| ----------- | ------- | -------- | -------- | ---------------- | ------- | ------- |
+| Raharness   | 27 Dec. | 50 of 54 | 79       | 3.0              | $0.0031 | 30      |
+| Raharness   | 28 Dec. | 54 of 54 | 124      | 6.6              | $0.0058 | 33      |
+| Claude Code | 28 Dec. | 54 of 54 | 147      | 6.9              | $0.0065 | 37      |
+| OpenCode    | 28 Dec. | 54 of 54 | 142      | 8.8              | $0.0077 | 42      |
+
+- **Raharness uses more tokens than on the first day because the model now thinks.** Before, it
+  was asked without thinking, unlike in the other two. What the model writes has doubled. The
+  rest is that text sent again with each step, and 7.4 steps instead of 6.2.
+- **Two of the three cheap attempts at `spreadsheet` had failed** after 3 or 4 steps, so the 85k
+  tokens of that day are no goal. It takes 492k now, and is solved.
+- The attempts of both days are too few to say which of the changes solved more.
+
 ## 3. Guarantees
 
 These hold for every model, prompt and plugin. Each needs a test that tries to break it.
@@ -178,8 +197,7 @@ VERIFY    run the project's checks if files changed ── failed ──► back
 REPORT    answer + status set by the harness: verified / failed / not checked (G7)
 ```
 
-Everything exists except PREPARE's matching of skills and tools (phase 3) and its choice of
-memory (phase 4).
+All of this exists.
 
 ## 5. Components
 
@@ -334,7 +352,29 @@ The part that turns a probabilistic model into accountable work. It depends on n
   while the checks ran. A check that ended before the work and no longer does has failed. If
   something in the background may still change files, it says so.
 - **If the turn changed tests or the checks themselves**, the status says that too.
-- **Turns that change nothing, or only prose**, skip all of this, and so does plan mode.
+- **Turns that change nothing, or only prose**, skip the project's checks. Plan mode skips
+  everything here.
+
+**Documents and research** have no tests, so the harness compares what the agent wrote, in
+files and in its reply, with what it read. This too is code, and costs no tokens:
+
+| Check                                                           | If it finds something   |
+| --------------------------------------------------------------- | ----------------------- |
+| Cited web pages: did the agent open them in this session?       | Never seen: failed      |
+| The same, but only a search result showed the page              | Not checked, named      |
+| Links to files in Markdown: is there such a file?               | Failed                  |
+| Totals in tables: are they the sum of their rows?               | Failed once, then named |
+| Numbers in texts: are they in anything the agent read?          | Not checked, named      |
+| Moved files, in a folder without code checks: are all complete? | Not checked, named      |
+
+- A failure goes to the model for repair, as with tests. A total is asked about only once,
+  because a table may leave rows out on purpose.
+- A number that is in no source may be a correct calculation, so it is shown and not called
+  wrong. The agent's own files are no source. If it saw pictures, numbers are not compared,
+  because the harness can't read those.
+- "Verified" names what was checked, for example "2 totals in costs.docx add up". It does not
+  say that a text is good, or that a page supports the sentence that cites it.
+- If nothing of this applies, there is no status, as before.
 
 Failures are recognized by the output of the usual tools. The formats of Bun, Node, pytest,
 unittest, Go, tsc, mypy and Ruff were tested with real output; those of Cargo, ESLint, Jest,
@@ -543,8 +583,11 @@ on 30 days of work with the harness, moves to the archive at the start, with one
 so. Time away does not count. Skills that the user wrote, added, changed or restored always stay.
 
 **Not built:** limiting tools. [skill-keywords.test.ts](../test/skill-keywords.test.ts) measures the
-hints (86% right, 31% wrong), which miss the goals below. No eval measures yet how often a model
-then loads the right skill.
+hints on 103 messages that were written after the rules: 74% get the right skill first, and 12% of
+those that need none get one (29% before the rules for "the video player ignores …"). On the 194
+messages that the rules were tuned on it is 99% and 5%, so more keywords would not help new
+messages. The agent sees the list of all skills in any case; a missing hint only means that it
+gets no reminder. No eval measures yet how often a model then loads the right skill.
 
 **Accept when:** the right skill loads in at least 90% of matching eval prompts, and a wrong
 one in at most 5% of the others (_target_).
@@ -657,7 +700,7 @@ A plugin guard can also say that the user has to decide. Then no rule, mode or j
   judged. If the only model is a small one, auto mode asks the user instead.
 - **Untrusted content:** once a web page or MCP result is in the conversation, calls that send
   data out always ask, unless a rule allows them.
-- **Record:** one log line per decision with the call, the answer, and what decided.
+- **Record:** each decision with the call, the answer, and what decided.
 
 **Built** in `src/permissions/`, with these choices:
 
@@ -671,7 +714,15 @@ A plugin guard can also say that the user has to decide. Then no rule, mode or j
 - Plan mode wins over "allow" for file changes. An "ask" rule asks every time.
 - "A small model" means here: it runs on `ollama`, `lmstudio` or `openai-compatible`, and
   `JUDGE_MODEL` does not name one. The harness cannot know the size of a model.
+- **The record** ([decision-store.ts](../src/storage/decision-store.ts)) is a small database in
+  `~/.raharness`, which neither tools nor commands can write to, so an agent cannot change what is
+  written about it. `/decisions` shows what was allowed and refused in this folder and who decided:
+  the user, a rule, a plugin, the mode, the judge, or that nobody was there to ask. Each call is
+  one line of at most 200 characters, with secrets hidden and without long values. Kept for 400
+  days; when a conversation is deleted, its decisions stay, but not what the calls were about. If
+  the record cannot be written, the user is told once and work goes on.
 - The log line `permission.decided` has the id of the call, not its input, which can be private.
+  The log is in `~/.raharness/logs` for the same reason as the record. `LOG_FILE` can move it.
 - **Limit:** a "path" is only checked for tools that work on files. `search_files` and commands
   can still read such a file, and commands can change it. Only the sandbox stops commands.
 
@@ -703,12 +754,17 @@ each would cost time.
 Without this, every other section is opinion.
 
 - **A task** is a small project, a request, and a script that decides if the result is right.
-  There are 19; grow to 30: bug fixes, edits in several files, questions, long output, a
-  misleading web page, a task that cannot be done.
+  There are 29: bug fixes, edits in several files, questions, long output, a misleading web page,
+  a task that cannot be done, and the ten below.
 - **Six are hard** ([hard-tasks.ts](../test/evals/hard-tasks.ts)): two sales of the last item at
   the same time, a spreadsheet, a new logging function used everywhere, a report from messy data,
   a slow ranking, lost connections. `bun test` checks that the script of each accepts a right
   solution and refuses the project as it was, so a failure is the model's or the harness's.
+- **Ten are everyday work** ([everyday-tasks.ts](../test/evals/everyday-tasks.ts)), as Raharness is
+  not only for code: an invoice as a PDF, a board deck, a comparison with sources, a messy folder,
+  expenses, the summary of a workbook, minutes, a correction in a Word file, a guest list, and a
+  question whose answer is in none of the files. The web is a stand-in. None uses the browser or
+  `create_media`, which need Chrome or a paid service.
 - **Run** each one 5 times on at least one small local model, one mid-size and one large.
 - **Measure** success, false "done" claims, tokens, steps, repaired calls, and time.
 - **Rule for merging:** a feature stays if it helps the small model and does not hurt the
@@ -804,8 +860,9 @@ arrives in <folder>: <task>`. launchd and systemd watch the folder, so nothing o
 **Not built:** Windows; running while the computer is off, which would need a server.
 
 _Tested in [schedule.test.ts](../test/schedule.test.ts) and [when.test.ts](../test/when.test.ts)
-with stand-ins for the programs of the system. Not tested yet: a run that the real launchd or
-systemd starts at its time, or because of a new file._
+with stand-ins for the programs of the system. By hand, on 28 December 2026, the real launchd
+(macOS 27) and systemd (in a container) each started a task at its time and another because of a
+new file. systemd takes up to a minute longer, which is its default._
 
 ### 5.18 A browser — `src/browser/`, `src/tools/use-browser.ts`
 
@@ -913,6 +970,10 @@ with a virtual machine. Here the sandbox of the system stays, and nothing has to
 - **The gate** is a proxy on this computer that lives as long as one command. The sandbox lets
   the command connect to its port only, so a program that ignores the proxy reaches nothing.
   Each gate has a password of its own, because commands with `localhost` could reach it too.
+- **On Linux** a command has a network of its own with nothing in it. There the gate opens no
+  port, but a socket in the user's folder that only this command's sandbox shows. The harness's
+  own program runs in the sandbox beside the command and passes the port on to that socket
+  ([gate-helper.ts](../src/sandbox/gate-helper.ts)).
 - **Sites** are full names, up to 10, on port 443. Addresses inside the user's network are
   refused, also when the name of a site leads there. What was blocked is added to the result.
 - **Approval:** the user always sees the sites. Neither auto mode nor its judge approves them.
@@ -925,8 +986,6 @@ with a virtual machine. Here the sandbox of the system stays, and nothing has to
 
 Limits:
 
-- macOS only. On Linux, the command's own network has no way to the gate yet, and `sites` gives
-  an error that says so.
 - Programs have to use the proxy that is set in the environment: curl, git, npm, bun, node and
   pip do. ssh does not.
 - A site gets whatever the command sends it, so an approved site can receive any file that the
@@ -955,7 +1014,8 @@ something for it, or leave something behind that the harness itself uses later.
   SSH agent are in there.
 - **Programs outside the sandbox**, such as `git`, `bwrap` or `launchctl`, are never taken from
   the workspace, whatever PATH says. `findProgram` looks for them; use nothing else for this.
-- **The log** is not written through a link in the workspace.
+- **The log** is in the user's folder, out of reach. If `LOG_FILE` puts it into the workspace, it
+  is not written through a link there.
 - **Redirects:** `fetch_url` follows one only within the same site. Another site is named in the
   error, so that the next call goes through the rules and the approval of its own.
 
@@ -967,8 +1027,8 @@ Limits:
 - On Linux, sockets outside `/run` and `/tmp` can still be reached.
 
 _Tested in [sandbox.test.ts](../test/sandbox.test.ts) and
-[outside-programs.test.ts](../test/outside-programs.test.ts) on macOS. On Linux only the
-arguments for `bwrap` are tested, not yet a command that runs with them._
+[outside-programs.test.ts](../test/outside-programs.test.ts) on macOS. On Linux, the tests of the
+gate (5.23) run commands with `bwrap`; what the sandbox hides is only tested by its arguments._
 
 ## 6. Time and space
 

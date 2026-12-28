@@ -34,6 +34,20 @@ const MAKING = commonWords(
   `create design draw generate illustrate make making need prepare produce record want write`,
 );
 
+/** Who starts with these changes something that is there. */
+const EDITING = commonWords(
+  `add bump cache change delete disable drop enable fix hide insert log move remove rename replace return set show skip split update use`,
+);
+
+/** Programs seldom have these, so a column in one is not about code. */
+const OFFICE_FILE = / (?:xlsx|docx|pptx) /;
+/** "Why is the test skipped", "photos should be loaded lazily". */
+const ABOUT_PARTS =
+  /^ (?:why |where |when |how )?(?:is|are|do|doe|did|has) the | (?:should|must) (?!i |we )/;
+/** Somebody's own thing, or a file that people work with. As words are shortened. */
+const OWN =
+  / (?:i|me|my|we|our|thi|thes|xlsx|csv|pdf|docx|pptx|mp3|mp4|m4a|wav|png|jpg|jpeg|heic) /;
+
 /** Words that say nothing about the kind of task, when all tasks are about code. */
 export const TASK_WORDS =
   commonWords(`a about add after app all also an and another any anything are as ask at be been before build but by can code
@@ -64,6 +78,28 @@ function phrasesOf(keywords: string[]): string[] {
 }
 
 /**
+ * "The email template" and "hide the banner" name a part of what is there. "Find
+ * the cheapest flights to Oslo" does not.
+ */
+function namesPart(text: string, from: number, to: number): boolean {
+  if (!/ the (?:\S+ )?$/.test(text.slice(0, from + 1))) return false;
+  // "The cheapest flights" are not there yet: somebody has to find them.
+  if (/est $/.test(text.slice(0, to))) return false;
+  const [next = ""] = text.slice(to).split(" ", 1);
+  return isChange(text) || (next !== "" && !TASK_WORDS.has(next));
+}
+
+/**
+ * It says what a part of a program does or should do, or what to change about it:
+ * "the video player ignores the volume", "add a letter to the end of each id".
+ */
+function isChange(text: string): boolean {
+  if (OWN.test(text)) return false;
+  const [first = ""] = text.trim().split(" ", 1);
+  return first === "the" || EDITING.has(first) || ABOUT_PARTS.test(text);
+}
+
+/**
  * What a skill with keywords is worth in a message, 0 if it does not fit.
  * "The invoice class" is about code and not about invoices, and so is "add the
  * logo to the router", unless the skill itself is about such things.
@@ -75,18 +111,28 @@ function scoreOf(text: string, { item, score, words }: Ranked<Skill>): number {
   const isCode = (word: string): boolean =>
     !isForCode && CODE_WORDS.has(word) && !own.includes(` ${word} `);
   const all = text.trim().split(" ");
-  const isAboutCode = all.some(isCode) && !all.some((word) => MAKING.has(word));
+  const isAboutCode =
+    all.some(isCode) &&
+    !all.some((word) => MAKING.has(word)) &&
+    !OFFICE_FILE.test(text);
 
   let byKeyword = 0;
   for (const phrase of phrasesOf(keywords)) {
     const count = phrase.split(" ").length - 2;
-    if (count === 1 && isAboutCode) continue;
+    // "A letter" is one word that says something, as "letter" is.
+    const isOneWord =
+      phrase.split(" ").filter((word) => word !== "" && !TASK_WORDS.has(word))
+        .length === 1;
+    if (isOneWord && (isAboutCode || (isChange(text) && !isForCode))) continue;
+    const isPart = (at: number): boolean =>
+      isCode(text.slice(at + phrase.length).split(" ", 1)[0]) ||
+      (isOneWord && !isForCode && namesPart(text, at, at + phrase.length));
     let at = text.indexOf(phrase);
-    while (at >= 0 && isCode(text.slice(at + phrase.length).split(" ", 1)[0]))
-      at = text.indexOf(phrase, at + 1);
+    while (at >= 0 && isPart(at)) at = text.indexOf(phrase, at + 1);
     if (at >= 0) byKeyword += KEYWORD + (count - 1) * MORE;
   }
-  const fits = byKeyword > 0 || (words >= MIN_WORDS && !isAboutCode);
+  const fits =
+    byKeyword > 0 || (words >= MIN_WORDS && !isAboutCode && !isChange(text));
   return fits ? byKeyword + score : 0;
 }
 

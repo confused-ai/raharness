@@ -64,6 +64,14 @@ export const projectChecksFile = (): string =>
 /** What was spent on each day. */
 export const costsFile = (): string => join(userFolder(), "raharness-costs.db");
 
+/** What was allowed and refused. */
+export const decisionsFile = (): string =>
+  join(userFolder(), "raharness-decisions.db");
+
+/** What the harness did, for finding problems. Agents must not change it. */
+export const defaultLogFile = (): string =>
+  join(userFolder(), "logs", "harness.log");
+
 /** Versions of the files of each workspace, for /undo. */
 export const fileHistoryFolder = (): string => join(userFolder(), "files");
 

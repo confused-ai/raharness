@@ -1,7 +1,7 @@
 ---
 description: Make an Excel workbook that calculates, such as a budget, tracker, price list or forecast. Use when the user wants a spreadsheet, an .xlsx, formulas or a template to fill in.
 metadata:
-  keywords: "spreadsheet, excel, xlsx, workbook, google sheets, formula, price list, budget tracker, pivot table, excel sheet, sheet that, track my expenses in, tracker for, budget template, csv into excel, loan calculator, vat calculator, pivot"
+  keywords: "spreadsheet, excel, xlsx, workbook, google sheets, formula, price list, budget tracker, pivot table, excel sheet, sheet that, track my expenses in, tracker for, budget template, csv into excel, loan calculator, vat calculator, pivot, to xlsx, xlsx file"
 ---
 
 1. Ask what the workbook should answer, who fills it in, and how often. That decides the sheets; most need two or three.

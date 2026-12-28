@@ -1,3 +1,4 @@
+import { EVERYDAY_TASKS } from "./everyday-tasks";
 import { HARD_TASKS } from "./hard-tasks";
 import { hiddenTest, lines, type EvalTask } from "./task";
 
@@ -642,4 +643,5 @@ export const EVAL_TASKS: readonly EvalTask[] = [
   manyRules,
   oldFailure,
   ...HARD_TASKS,
+  ...EVERYDAY_TASKS,
 ];

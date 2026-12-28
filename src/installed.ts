@@ -43,6 +43,9 @@ export const environmentFile = (): string =>
 /** Given to the installed program, which then only searches; see search-files.ts. */
 export const SEARCH_WORKER = "--internal-search-worker";
 
+/** Given to the program in the Linux sandbox; see sandbox/gate-helper.ts. */
+export const GATE_HELPER = "--internal-gate-helper";
+
 /** Given to the harness by the system's scheduler, with the name of a task. */
 export const SCHEDULED = "--internal-scheduled-run";
 

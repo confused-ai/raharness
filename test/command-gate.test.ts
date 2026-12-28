@@ -23,6 +23,9 @@ import { runCommand } from "../src/tools/run-command";
 import type { ToolUseBlock } from "../src/types";
 
 const onMac = test.skipIf(process.platform !== "darwin");
+const inSandbox = test.skipIf(
+  process.platform !== "darwin" && !Bun.which("bwrap"),
+);
 
 const KEYED = "api.example.com";
 const PLAIN = "files.example.com";
@@ -91,7 +94,7 @@ async function runThrough(
     folder,
     { PATH: "/usr/bin:/bin", HOME: folder, ...gate.env },
     localhost,
-    { gatePort: gate.port },
+    { gate },
   );
   const [stdout, stderr] = await Promise.all([
     new Response(child.stdout).text(),
@@ -109,7 +112,7 @@ const command = (input: Record<string, unknown>): ToolUseBlock => ({
   input,
 });
 
-onMac("a command reaches its sites and nothing else", async () => {
+inSandbox("a command reaches its sites and nothing else", async () => {
   const { seen, upstream } = await startSites();
   const open = await openGate([PLAIN], upstream);
   const other = await openGate([PLAIN], upstream);
@@ -137,6 +140,24 @@ onMac("a command reaches its sites and nothing else", async () => {
   expect(other.gate.notes()).toEqual([]);
 });
 
+inSandbox("a command with sites runs like any other", async () => {
+  const open = await openGate([PLAIN]);
+  // Bun would run this at the start, and on Linux a Bun starts the command.
+  await Bun.write(join(open.folder, "bunfig.toml"), 'preload = ["./own.ts"]');
+  await Bun.write(join(open.folder, "own.ts"), 'console.log("ran it")');
+  const { child, cleanUp } = await spawnSandboxedCommand(
+    "pwd; exit 7",
+    open.folder,
+    { PATH: "/usr/bin:/bin", HOME: open.folder, ...open.gate.env },
+    false,
+    { gate: open.gate },
+  );
+  expect(await new Response(child.stdout).text()).toBe(`${open.folder}\n`);
+  expect(await new Response(child.stderr).text()).toBe("");
+  expect(await child.exited).toBe(7);
+  await cleanUp();
+});
+
 onMac("access to this computer does not open the gate of others", async () => {
   const { seen, upstream } = await startSites();
   const { gate, folder } = await openGate([PLAIN], upstream);
@@ -153,7 +174,7 @@ onMac("access to this computer does not open the gate of others", async () => {
   expect(seen).toEqual([]);
 });
 
-onMac("a key reaches its site, and the command never sees it", async () => {
+inSandbox("a key reaches its site, and the command never sees it", async () => {
   const { seen, upstream } = await startSites();
   const open = await openGate([KEYED, PLAIN], upstream);
   const standIn = open.gate.env.EXAMPLE_TOKEN;
@@ -183,7 +204,7 @@ onMac("a key reaches its site, and the command never sees it", async () => {
   expect(output).not.toContain(VALUE);
 });
 
-onMac("a site cannot be named to get the key of another", async () => {
+inSandbox("a site cannot be named to get the key of another", async () => {
   const { seen, upstream } = await startSites();
   const open = await openGate([KEYED, PLAIN], upstream);
   const output = await runThrough(
@@ -297,18 +318,21 @@ test("a rule has to name the sites that it allows", async () => {
   expect(await denied(npm())).toBeUndefined();
 });
 
-onMac("the tool says what was blocked, and asks with the sites", async () => {
-  const input = {
-    command: `curl -sS https://${KEYED}/`,
-    sites: ["registry.example.com"],
-  };
-  expect(await runCommand.approvalReason(input)).toStartWith(
-    "Can reach these sites and send them any file that it can read: registry.example.com.",
-  );
-  const output = await runCommand.run(input, { timeoutMs: 20_000 });
-  expect(output).toContain(`not in sites: ${KEYED}.`);
-  for (const sites of [["localhost"], ["10.0.0.1"], ["*.example.com"]])
-    expect(runCommand.approvalReason({ ...input, sites })).rejects.toThrow(
-      "full name of a site",
+inSandbox(
+  "the tool says what was blocked, and asks with the sites",
+  async () => {
+    const input = {
+      command: `curl -sS https://${KEYED}/`,
+      sites: ["registry.example.com"],
+    };
+    expect(await runCommand.approvalReason(input)).toStartWith(
+      "Can reach these sites and send them any file that it can read: registry.example.com.",
     );
-});
+    const output = await runCommand.run(input, { timeoutMs: 20_000 });
+    expect(output).toContain(`not in sites: ${KEYED}.`);
+    for (const sites of [["localhost"], ["10.0.0.1"], ["*.example.com"]])
+      expect(runCommand.approvalReason({ ...input, sites })).rejects.toThrow(
+        "full name of a site",
+      );
+  },
+);

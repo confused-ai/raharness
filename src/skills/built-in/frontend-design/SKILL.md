@@ -2,7 +2,7 @@
 description: Design a website, landing page or app screen that looks distinctive and not like a template, with its colors, typography, layout and copy. Use when the user wants a new interface designed, or an existing one to look better.
 license: Apache-2.0, see LICENSE.txt
 metadata:
-  keywords: "redesign, landing page, homepage, web design, portfolio site, looks boring, looks generic, looks ugly, look nicer, look better, look modern, better design, design a website, design a site, design a page, design a screen, stylish, looks outdated, looks old, looks cheap, more beautiful, prettier, color palette, colour palette, typography, visual style, design my, design for my website, user interface, hero section, modern look, fresh look, nicer look"
+  keywords: "redesign, landing page, homepage, web design, portfolio site, looks boring, looks generic, looks ugly, look nicer, look better, look modern, better design, design a website, design a site, design a page, design a screen, stylish, looks outdated, looks old, looks cheap, more beautiful, prettier, color palette, colour palette, typography, visual style, design my, design for my website, user interface, hero section, modern look, fresh look, nicer look, less like a template, looks like a template, look less, look more, it's ugly, is ugly, ugly, some character, more character"
   source: https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/frontend-design
   changes: shorter description; the instructions are unchanged
 ---
