@@ -154,7 +154,7 @@ installedTest(
   },
 );
 
-installedTest.skipIf(process.platform !== "darwin")(
+test.skipIf(!archive || process.platform !== "darwin")(
   "adds an app with the icon, and leaves an app of somebody else alone",
   async () => {
     const app = join(base, "Applications", "Raharness.app");

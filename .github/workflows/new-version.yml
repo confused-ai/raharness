@@ -1,5 +1,6 @@
 # The button for a new release: Actions > New version > Run workflow.
-# Raises the version, commits and tags it, and starts the release of that tag.
+# Counts up from the newest release, tags that version and starts its release. The commit with
+# the version is only on the tag, as main takes nothing but pull requests.
 name: New version
 
 on:
@@ -28,6 +29,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # With the tags, to know the newest version.
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.3.14"
@@ -38,17 +41,18 @@ jobs:
             echo "::error::CI has not passed for this commit yet. Wait for it, or fix it, and try again."
             exit 1
           fi
-      - name: Raise the version, commit and tag it
+      - name: Tag the next version
         env:
           CHANGE: ${{ inputs.change }}
         run: |
-          bun pm version "$CHANGE" --no-git-tag-version
-          tag="v$(bun -p 'require("./package.json").version')"
+          version="$(scripts/next-version.sh "$CHANGE")"
+          tag="v$version"
+          bun pm version "$version" --no-git-tag-version --allow-same-version
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
-          git commit -m "chore: release $tag" package.json
+          git commit --allow-empty -m "chore: release $tag" package.json
           git tag "$tag"
-          git push --atomic origin HEAD:main "$tag"
+          git push origin "$tag"
           echo "tag=$tag" >> "$GITHUB_ENV"
       # A tag that a workflow pushes starts nothing by itself.
       - run: gh workflow run release.yml --ref "$tag"
