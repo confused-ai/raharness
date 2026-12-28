@@ -42,8 +42,13 @@ raharness setup    # choose a provider, paste your key, choose a model
 raharness
 ```
 
-It is one download with everything inside: no Node, no Python, no Docker. No key? Use a model
-that runs on your own computer, with Ollama or LM Studio.
+It is one download with everything inside: no Node, no Python, no Docker.
+
+**Free to try.** `raharness setup free` offers the free models of [OpenRouter](https://openrouter.ai),
+with a free key from there. With a second free key from [Free LLM Router](https://freellmrouter.com),
+those with the fewest problems lately come first. Free models have a daily limit, and some of the
+services behind them may train on what you send, so keep private files away from them. Or use a
+model that runs on your own computer, with Ollama or LM Studio.
 
 ## What you can ask for
 

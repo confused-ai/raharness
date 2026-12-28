@@ -18,7 +18,7 @@ export type Detail = {
 
 /** Where a key belongs: a provider, or the gateway at BASE_URL. */
 export type Target = {
-  id: ProviderName | "gateway";
+  id: ProviderName | "gateway" | "free" | "free-llm-router";
   label: string;
   keyName?: string;
   keyOptional: boolean;
@@ -122,13 +122,36 @@ const targetOf = (id: ProviderName): Target => {
   return { id, keyName, keyOptional, details: [], ...DESCRIPTIONS[id] };
 };
 
-export const TARGETS: Target[] = [...PROVIDER_NAMES.map(targetOf), GATEWAY];
+/** Models of OpenRouter, with its key. First, for those who only want to try it. */
+const FREE: Target = {
+  ...targetOf("openrouter"),
+  id: "free",
+  label: "Free models, through OpenRouter",
+};
 
-export function findTarget(id: string): Target {
-  const target = TARGETS.find((candidate) => candidate.id === id);
+/** Has no models itself, but knows which free ones of OpenRouter work. */
+export const FREE_RANKING: Target = {
+  id: "free-llm-router",
+  label: "Free LLM Router",
+  keyName: "FREE_LLM_ROUTER_API_KEY",
+  keyOptional: true,
+  hint: "\nOptional: https://freellmrouter.com knows which free models had the fewest problems lately.\nIts key is free too, with a GitHub account. Or press Enter to go on without it.",
+  details: [],
+};
+
+const OWN_KEYS = [...PROVIDER_NAMES.map(targetOf), GATEWAY];
+
+/** What can be set up. */
+export const TARGETS: Target[] = [FREE, ...OWN_KEYS];
+
+/** Every key once. */
+export const KEY_OWNERS: Target[] = [...OWN_KEYS, FREE_RANKING];
+
+export function findTarget(id: string, among = TARGETS): Target {
+  const target = among.find((candidate) => candidate.id === id);
   if (!target)
     throw new Error(
-      `Unknown provider '${id}'. Use one of: ${TARGETS.map((known) => known.id).join(", ")}.`,
+      `Unknown provider '${id}'. Use one of: ${among.map((known) => known.id).join(", ")}.`,
     );
   return target;
 }
