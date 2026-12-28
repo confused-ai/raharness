@@ -56,4 +56,5 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun install --frozen-lockfile
       - name: Run every third test file
-        run: bun test $(ls test/*.test.ts | awk 'NR % 3 == ${{ matrix.part }}')
+        # The Macs of GitHub can take several times as long as one on a desk.
+        run: bun test --timeout 30000 $(ls test/*.test.ts | awk 'NR % 3 == ${{ matrix.part }}')

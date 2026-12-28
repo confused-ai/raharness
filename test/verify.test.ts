@@ -524,17 +524,18 @@ test("takes a check that no longer ends for a failure", async () => {
   await Bun.write("test.sh", "[ ! -e one.txt ] || sleep 20\necho Ran 1 test\n");
   const harness = startHarness(
     [write("one.txt", "x\n"), "Done.", command("rm one.txt"), "Corrected."],
-    { timeoutMs: 1_500 },
+    // Enough for the check before the change, also on a slow computer.
+    { timeoutMs: 5_000 },
   );
 
   const verdict = await harness.send("one");
 
   expect(harness.notes[0]).toContain(
-    "Checks failed: the tests (did not end within 2 seconds).",
+    "Checks failed: the tests (did not end within 5 seconds).",
   );
   // All is as it was before, so there is nothing to say.
   expect(verdict).toBeUndefined();
-});
+}, 30_000);
 
 test("ends at once if the user stops the checks", async () => {
   await Bun.write("test.sh", "[ ! -e one.txt ] || sleep 20\necho Ran 1 test\n");
