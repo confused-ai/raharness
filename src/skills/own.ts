@@ -16,18 +16,24 @@ export const loadOwnSkills = (folder: string) => loadSkills(folder, "your own");
 const archiveOf = (parent: string): string =>
   join(dirname(parent), "skills-archive");
 
+/** The folders with archived versions of a skill, the newest first. */
+async function entriesOf(name: string, parent: string): Promise<string[]> {
+  const entries = await readdir(archiveOf(parent)).catch(() => []);
+  return entries
+    .filter((entry) => entry.slice(0, entry.lastIndexOf("@")) === name)
+    .sort()
+    .reverse();
+}
+
 /** The archived versions of a skill, the newest first. */
 async function archived(name: string, parent: string): Promise<Skill[]> {
-  const archive = archiveOf(parent);
-  const entries = await readdir(archive).catch(() => []);
+  const entries = await entriesOf(name, parent);
   const versions = await Promise.all(
-    entries
-      .filter((entry) => entry.slice(0, entry.lastIndexOf("@")) === name)
-      .sort()
-      .reverse()
-      .map((entry) =>
-        loadSkill(join(archive, entry), name, "archived").catch(() => []),
+    entries.map((entry) =>
+      loadSkill(join(archiveOf(parent), entry), name, "archived").catch(
+        () => [],
       ),
+    ),
   );
   return versions.flat();
 }
@@ -47,6 +53,21 @@ export async function archivedNames(parent: string): Promise<string[]> {
   return [...new Set(names)].sort();
 }
 
+/**
+ * The folder for the next version. Its time is later than that of all others, also
+ * if the clock did not move on or was set back.
+ */
+async function nextEntry(name: string, parent: string): Promise<string> {
+  const [newest = ""] = await entriesOf(name, parent);
+  const last = Date.parse(
+    newest
+      .slice(newest.lastIndexOf("@") + 1)
+      .replace(/T(\d+)-(\d+)-/, "T$1:$2:"),
+  );
+  const time = new Date(Math.max(Date.now(), (last || 0) + 1));
+  return `${name}@${time.toISOString().replaceAll(":", "-")}`;
+}
+
 /** Moves a skill to the archive, where each version is kept once. Returns where it is. */
 export async function archiveOwnSkill(
   { name, version, folder }: Skill,
@@ -57,8 +78,7 @@ export async function archiveOwnSkill(
   );
   const archive = archiveOf(parent);
   await mkdir(archive, { recursive: true });
-  const time = new Date().toISOString().replaceAll(":", "-");
-  const target = join(archive, `${name}@${time}`);
+  const target = join(archive, await nextEntry(name, parent));
   await rename(folder, target);
   for (const other of same) await rm(other.folder, { recursive: true });
   return target;

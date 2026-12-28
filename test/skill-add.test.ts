@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   exists,
   mkdir,
@@ -42,7 +42,10 @@ beforeEach(async () => {
   shown = [];
   questions = [];
 });
-afterEach(() => rm(outside, { recursive: true, force: true }));
+afterEach(async () => {
+  setSystemTime();
+  await rm(outside, { recursive: true, force: true });
+});
 
 const skillFile = (description: string, text = "Do it.", more = ""): string =>
   `---\ndescription: ${description}\n${more}---\n\n${text}\n`;
@@ -350,6 +353,8 @@ test("only the user's own skills can be removed, after a yes", async () => {
 });
 
 test("a skill that was removed or replaced can be brought back", async () => {
+  // Also if the clock does not move on between two versions.
+  setSystemTime(new Date("2026-05-06T07:08:09.999Z"));
   expect(await type("/skills restore pdf")).toContain("nothing to bring back");
   const add = async (text: string) => {
     const folder = await offer({
