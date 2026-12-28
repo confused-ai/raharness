@@ -1,13 +1,10 @@
 /**
- * The only ports that the browser's gate uses. Commands cannot reach them, also
- * not those that may use localhost: the gate leads to the internet.
+ * The only ports that the browser's gates use. Commands with localhost can reach
+ * these and those below, so each gate has a password.
  */
 export const GATE_PORTS = portsFrom(47_610, 8);
 
-/**
- * Those of the gates for commands. Commands that may use localhost can reach
- * them, so each gate has a password that only its own command gets.
- */
+/** Those of the gates for commands. */
 export const COMMAND_GATE_PORTS = portsFrom(47_620, 16);
 
 /** None of them is a server that anyone would want to open. */

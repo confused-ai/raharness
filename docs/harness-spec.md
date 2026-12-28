@@ -816,8 +816,10 @@ systemd starts at its time, or because of a new file._
   misuse. It closes after 10 minutes without use.
 - **A gate for all its traffic** (`src/browser/gate.ts`): the browser only knows a proxy of
   ours, which lets through public addresses with HTTPS and nothing else, except one program on
-  localhost while the user lets the agent look at it. It looks up the address itself, so a name that changes to a private address does not help. Commands in the sandbox
-  cannot use its ports.
+  localhost while the user lets the agent look at it. It looks up the address itself, so a name that changes to a private address does not help. Only the browser gets
+  in: it signs in with a password when it starts (`src/browser/sign-in.ts`), and commands with
+  `localhost` do not know it. A rule of the sandbox for its ports is not enough, as macOS ignores
+  some of several such rules.
 - **Asked:** opening, clicking, typing and pressing keys, as each can send something. Reading,
   scrolling, looking and pointing at something are not.
 - **Elements have names that tell them apart.** Where several have the same label, or one has

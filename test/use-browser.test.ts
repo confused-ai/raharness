@@ -11,7 +11,6 @@ import { OutsideText } from "../src/permissions/outside";
 import { Rules, parseRules } from "../src/permissions/rules";
 import { useBrowserTool } from "../src/tools/use-browser";
 import type { Attachment } from "../src/types";
-import { spawnSandboxedCommand } from "../src/sandbox";
 
 const chrome = findChrome({ ...Bun.env, CHROME_PATH: undefined });
 const browserTest = test.skipIf(!chrome);
@@ -30,10 +29,12 @@ const secret = Bun.serve({
   },
 });
 const sent: string[] = [];
+const headersSeen = new Set<string>();
 const shop = Bun.serve({
   port: 0,
   fetch: async (request): Promise<Response> => {
     const { pathname, search } = new URL(request.url);
+    for (const name of request.headers.keys()) headersSeen.add(name);
     if (pathname === "/order") {
       sent.push(await request.text());
       return page("<h1>Thank you</h1>");
@@ -84,6 +85,10 @@ const shop = Bun.serve({
           },
         },
       );
+    if (pathname === "/forget")
+      return new Response("<h1>Signed out</h1>", {
+        headers: { "content-type": "text/html", "clear-site-data": '"*"' },
+      });
     if (pathname === "/frames")
       return page(
         `<p style="height:2000px">Above</p><iframe src=/inner style="border:9px solid;padding:13px;height:120px"></iframe><iframe src="http://127.0.0.1:${shop.port}/inner"></iframe>`,
@@ -408,7 +413,8 @@ browserTest(
 
 test("the gate lets only public addresses through", async () => {
   const gate = new Gate();
-  const proxy = `http://127.0.0.1:${await gate.open()}`;
+  const { user, password } = gate.password;
+  const proxy = `http://${user}:${password}@127.0.0.1:${await gate.open()}`;
   try {
     const blocked = await fetch(`http://localhost:${secret.port}/`, { proxy });
     expect(blocked.status).toBe(403);
@@ -427,37 +433,50 @@ test("the gate lets only public addresses through", async () => {
   }
 });
 
-test.skipIf(process.platform !== "darwin")(
-  "commands cannot use the gate, also not with localhost",
-  async () => {
-    // Each port matters: macOS can ignore some of many rules that look the same.
-    // Those already taken are gates too, such as the one of the browser above.
-    const gates: Gate[] = [];
-    for (const _ of GATE_PORTS) {
-      const gate = new Gate();
-      const opened = await gate.open().catch(() => undefined);
-      if (!opened) break;
-      gates.push(gate);
-    }
-    const connect = async (to: number | undefined) => {
-      const { child } = await spawnSandboxedCommand(
-        `/usr/bin/nc -z -w 2 127.0.0.1 ${to}`,
-        process.cwd(),
-        { PATH: "/usr/bin:/bin" },
-        true,
-      );
-      return child.exited;
-    };
-    try {
-      expect(gates.length).toBeGreaterThan(0);
-      expect(await connect(shop.port)).toBe(0);
-      for (const exitCode of await Promise.all(GATE_PORTS.map(connect)))
-        expect(exitCode).not.toBe(0);
-    } finally {
-      for (const gate of gates) gate.close();
-    }
-  },
-);
+test("only who knows its password can use the gate", async () => {
+  const gate = new Gate();
+  const port = await gate.open();
+  gate.local = `localhost:${secret.port}`;
+  const before = secretReached;
+  // As a command with localhost would, which no sandbox keeps from the port.
+  const connect = async (address: string, password?: string) => {
+    const child = Bun.spawn(
+      [
+        "curl",
+        "--silent",
+        "--max-time",
+        "10",
+        ...["--proxy", `http://127.0.0.1:${port}`, "--proxytunnel"],
+        ...["--output", "/dev/null", "--write-out", "%{http_connect}"],
+        ...(password ? ["--proxy-user", `browser:${password}`] : []),
+        address,
+      ],
+      { stdout: "pipe", env: { PATH: Bun.env.PATH } },
+    );
+    return new Response(child.stdout).text();
+  };
+  const local = `http://localhost:${secret.port}/`;
+  try {
+    const plain = await fetch(local, { proxy: `http://127.0.0.1:${port}` });
+    expect(plain.status).toBe(407);
+    expect(await connect(local)).toBe("407");
+    expect(await connect(local, "wrong")).toBe("407");
+    expect(await connect("https://example.com/")).toBe("407");
+    expect(secretReached).toBe(before);
+    expect(await connect(local, gate.password.password)).toBe("200");
+  } finally {
+    gate.close();
+  }
+});
+
+browserTest("a site neither gets nor clears the password", async () => {
+  const forgets = await run({ action: "open", url: `${start}forget` });
+  expect(forgets.text).toContain("Signed out");
+  const after = await run({ action: "open", url: start });
+  expect(after.text).toContain("# Order");
+  expect(headersSeen).toContain("user-agent");
+  expect(headersSeen).not.toContain("proxy-authorization");
+});
 
 test("rules and approvals know which site a call is about", async () => {
   const call = (input: object) => ({

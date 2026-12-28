@@ -9,10 +9,16 @@ import {
   join,
   withoutBrackets,
 } from "../gate/connections";
+import { GatePassword } from "../gate/password";
 import { GATE_PORTS } from "../gate/ports";
 import { assertPublicHttps, publicAddresses } from "../tools/public-address";
 
 const LOCAL_NAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** The gate itself answers this address, so that the browser can sign in. */
+export const SIGN_IN_URL = "http://sign-in.invalid/";
+/** Without an icon of its own, the browser would ask for one. */
+const SIGNED_IN = '<!doctype html><link rel="icon" href="data:,">';
 
 /** Whether an address is that of a program on this computer. */
 export const isLocal = ({ protocol, hostname }: URL): boolean =>
@@ -21,9 +27,10 @@ export const isLocal = ({ protocol, hostname }: URL): boolean =>
 /**
  * All that the browser sends goes through here, whatever a page tries: only
  * public HTTPS addresses, and the one program on this computer that the user
- * let it open.
+ * let it open. Only the browser gets in, as it alone has the password.
  */
 export class Gate {
+  readonly password = new GatePassword("browser");
   /** The host and port of that program. */
   local?: string;
   /** Why the browser could not reach a host, for a better message than its own. */
@@ -55,9 +62,17 @@ export class Gate {
   private listen(port: number): Promise<void> {
     const listening = Promise.withResolvers<void>();
     const server = createServer((incoming, answer) => {
+      if (!this.password.isIn(incoming)) {
+        this.password.ask(answer);
+        return;
+      }
       const url = URL.parse(incoming.url ?? "");
       if (!url) {
         answer.writeHead(400).end();
+        return;
+      }
+      if (url.href === SIGN_IN_URL) {
+        answer.writeHead(200, { "content-type": "text/html" }).end(SIGNED_IN);
         return;
       }
       if (url.host !== this.local) {
@@ -71,7 +86,10 @@ export class Gate {
         answer.writeHead(403).end();
         return;
       }
-      const { "proxy-connection": _, ...headers } = incoming.headers;
+      // The program behind the gate must not see the password.
+      const headers = { ...incoming.headers };
+      delete headers["proxy-connection"];
+      delete headers["proxy-authorization"];
       const forwarded = request(
         {
           host: withoutBrackets(url.hostname),
@@ -96,7 +114,9 @@ export class Gate {
       this.sockets.add(socket);
       socket.on("close", () => this.sockets.delete(socket));
       socket.on("error", () => socket.destroy());
-      void this.tunnel(incoming.url ?? "", socket, head);
+      if (this.password.isIn(incoming))
+        void this.tunnel(incoming.url ?? "", socket, head);
+      else this.password.askOn(socket);
     });
     server.once("error", listening.reject);
     server.listen(port, "127.0.0.1", () => {

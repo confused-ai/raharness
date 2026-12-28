@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import {
   createServer,
@@ -22,14 +21,12 @@ import { publicAddresses } from "../tools/public-address";
 import { certificateFor } from "./certificate";
 import { CONNECT_MS, connectToAny, join } from "./connections";
 import { hideKeys, withKeys, withoutKeys, type Swap } from "./hide-keys";
+import { GatePassword } from "./password";
 import { COMMAND_GATE_PORTS } from "./ports";
 import { SITE, standInFor, type SiteKey } from "./site-keys";
 
 /** More would only fill the conversation. */
 const MAX_NOTED = 10;
-
-const USER = "command";
-const ASK_FOR_PASSWORD = 'Basic realm="raharness"';
 
 /** They are about one connection, and there are two: to the gate and from it. */
 const PER_CONNECTION = [
@@ -131,7 +128,7 @@ export class CommandGate {
   );
   private trusted?: string;
   /** Other programs on this computer can reach the port, but do not know this. */
-  private readonly password = randomBytes(24).toString("hex");
+  private readonly door = new GatePassword("command");
   port = 0;
 
   private constructor({ sites, keys, upstream = INTERNET }: GateOptions) {
@@ -157,7 +154,7 @@ export class CommandGate {
 
   /** What the command needs to find the gate, and the stand-ins for the keys. */
   get env(): Record<string, string> {
-    const proxy = `http://${USER}:${this.password}@127.0.0.1:${this.port}`;
+    const proxy = `http://${this.door.user}:${this.door.password}@127.0.0.1:${this.port}`;
     const local = "localhost,127.0.0.1,::1";
     return {
       ...Object.fromEntries(
@@ -213,12 +210,9 @@ export class CommandGate {
       );
       door.on("connect", (incoming, socket: Duplex, head: Buffer) => {
         this.follow(socket);
-        if (this.knows(incoming))
+        if (this.door.isIn(incoming))
           void this.tunnel(incoming.url ?? "", socket, head);
-        else
-          socket.end(
-            `HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: ${ASK_FOR_PASSWORD}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
-          );
+        else this.door.askOn(socket);
       });
       try {
         await listen(door, port);
@@ -240,15 +234,10 @@ export class CommandGate {
     socket.on("error", () => socket.destroy());
   }
 
-  private knows({ headers }: IncomingMessage): boolean {
-    const expected = Buffer.from(`${USER}:${this.password}`).toString("base64");
-    return headers["proxy-authorization"] === `Basic ${expected}`;
-  }
-
   /** Nothing leaves without encryption, but most sites have the same with it. */
   private answerPlain(incoming: IncomingMessage, answer: ServerResponse): void {
-    if (!this.knows(incoming)) {
-      answer.writeHead(407, { "proxy-authenticate": ASK_FOR_PASSWORD }).end();
+    if (!this.door.isIn(incoming)) {
+      this.door.ask(answer);
       return;
     }
     const url = URL.parse(incoming.url ?? "");
