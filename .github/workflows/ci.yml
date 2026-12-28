@@ -33,8 +33,8 @@ jobs:
       - run: bun run format:check
       - run: bun audit --audit-level=high
 
-  # Not on a Mac for now: GitHub has too few, and jobs wait long or are dropped. So
-  # run "bun test" on a Mac before a release, above all for the sandbox.
+  # Not on a Mac for now: GitHub has too few, and jobs wait long or are dropped.
+  # scripts/release-mac.sh runs the tests on a Mac before each release.
   test:
     name: Tests ${{ matrix.part }} of 3
     runs-on: ubuntu-latest

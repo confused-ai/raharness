@@ -1,0 +1,34 @@
+# Tries the public install command as soon as a release is published, with nothing
+# of this repository there. scripts/release-mac.sh does the same on a Mac.
+name: Install
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  install:
+    name: Install on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, windows-latest]
+    env:
+      RAHARNESS_VERSION: ${{ github.event.release.tag_name }}
+      FROM: https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}
+    steps:
+      - name: Install
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL "$FROM/install.sh" | sh
+          test "v$("$HOME/.local/bin/raharness" --version)" = "$RAHARNESS_VERSION"
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm "$env:FROM/install.ps1" | iex
+          if ("v$(raharness --version)" -ne $env:RAHARNESS_VERSION) { throw "Another version was installed." }
