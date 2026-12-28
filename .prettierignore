@@ -1,0 +1,8 @@
+# By others, or made by a program.
+src/skills/built-in
+src/model/prices.json
+bun.lock
+# Not part of the program.
+brand
+examples
+dist

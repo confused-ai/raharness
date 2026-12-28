@@ -10,5 +10,12 @@
     "target": "ESNext",
     "types": ["bun"]
   },
-  "include": ["main.ts", "scripts/**/*.ts", "src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "examples/**/*.ts"]
+  "include": [
+    "main.ts",
+    "scripts/**/*.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "test/**/*.ts",
+    "examples/**/*.ts"
+  ]
 }

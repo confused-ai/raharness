@@ -105,10 +105,13 @@ export function wordAfter(
   if (typeof command !== "string") return word;
   if (TEST_COMMAND.test(command)) {
     // After a pipe the exit code is not that of the tests.
-    const hasBad = shapesOf(call, { result })?.some(({ tone }) => tone === "bad");
+    const hasBad = shapesOf(call, { result })?.some(
+      ({ tone }) => tone === "bad",
+    );
     return wentWell && !hasBad ? "PASSED" : "DONE";
   }
-  const isShipped = SHIP_COMMAND.test(command) && !command.includes("--dry-run");
+  const isShipped =
+    SHIP_COMMAND.test(command) && !command.includes("--dry-run");
   return isShipped && wentWell ? "SHIPPED" : word;
 }
 
@@ -179,7 +182,8 @@ export class Mascot {
       !isUrgent &&
       time - this.since < SHORTEST_MOOD;
     /** Not the made-up ones of a tour, nor those of the mood before. */
-    const about = this.acts.length === 0 && next === fitting ? detail : undefined;
+    const about =
+      this.acts.length === 0 && next === fitting ? detail : undefined;
     const isOther = next !== this.mood || about?.id !== this.detail?.id;
     if (isOther && !isTooSoon) this.enter(next);
     if (!isOther || !isTooSoon) this.detail = about;

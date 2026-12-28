@@ -153,12 +153,17 @@ function inPage(ask) {
   function iconOf(element) {
     const use = element.querySelector("use");
     const svg = element.querySelector("svg");
-    const image = tagOf(element) === "input" ? element : element.querySelector("img");
+    const image =
+      tagOf(element) === "input" ? element : element.querySelector("img");
     const source = image?.src ?? "";
     const classes = [element, ...element.querySelectorAll("svg, i, span")]
       .flatMap(({ classList }) => [...classList])
-      .map((name) => /^(?:lucide|fa|bi|ti|ri|mdi|ph|icon)-(.+)$/.exec(name)?.[1])
-      .filter((name) => !/^(solid|regular|brands|icon|fw|[a-z]{2}|\d?x)$/.test(name));
+      .map(
+        (name) => /^(?:lucide|fa|bi|ti|ri|mdi|ph|icon)-(.+)$/.exec(name)?.[1],
+      )
+      .filter(
+        (name) => !/^(solid|regular|brands|icon|fw|[a-z]{2}|\d?x)$/.test(name),
+      );
     const name = [
       (use?.getAttribute("href") ?? use?.getAttribute("xlink:href"))
         ?.split("#")[1]
@@ -199,7 +204,9 @@ function inPage(ask) {
       if (
         short(data) &&
         !element.contains(parent) &&
-        !parent.closest("button, select, textarea, script, style, [role='button']") &&
+        !parent.closest(
+          "button, select, textarea, script, style, [role='button']",
+        ) &&
         isShown(parent)
       )
         return short(data, 60);
@@ -290,7 +297,9 @@ function inPage(ask) {
         if (!inner) {
           const url = URL.parse(node.src);
           const address =
-            url && url.href.length <= MAX_FRAME_URL_CHARS ? url.href : url?.host;
+            url && url.href.length <= MAX_FRAME_URL_CHARS
+              ? url.href
+              : url?.host;
           return add(
             ` (a page of another site is shown here: ${address || "no address"}) `,
           );
