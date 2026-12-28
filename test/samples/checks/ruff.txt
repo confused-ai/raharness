@@ -1,0 +1,95 @@
+I001 [*] Import block is un-sorted or un-formatted
+ --> a.py:1:1
+  |
+1 | import os
+  | ^^^^^^^^^
+2 | def add(a: int, b: int) -> int:
+3 |     return "x"
+  |
+help: Organize imports
+  |
+1 | import os
+2 +
+3 +
+4 | def add(a: int, b: int) -> int:
+  |
+
+F401 [*] `os` imported but unused
+ --> a.py:1:8
+  |
+1 | import os
+  |        ^^
+2 | def add(a: int, b: int) -> int:
+3 |     return "x"
+  |
+help: Remove unused import: `os`
+  |
+  - import os
+1 | def add(a: int, b: int) -> int:
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> test_a.py:1:1
+  |
+1 | / import pytest
+2 | | from a import add
+  | |_________________^
+3 |   def test_add():
+4 |       assert add(1, 2) == 3
+  |
+help: Organize imports
+  |
+1 | import pytest
+2 +
+3 | from a import add
+4 +
+5 +
+6 | def test_add():
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> test_b.py:1:1
+  |
+1 | import missing_thing
+  | ^^^^^^^^^^^^^^^^^^^^
+2 | def test_b(): pass
+  |
+help: Organize imports
+  |
+1 | import missing_thing
+2 +
+3 +
+4 | def test_b(): pass
+  |
+
+F401 [*] `missing_thing` imported but unused
+ --> test_b.py:1:8
+  |
+1 | import missing_thing
+  |        ^^^^^^^^^^^^^
+2 | def test_b(): pass
+  |
+help: Remove unused import: `missing_thing`
+  |
+  - import missing_thing
+1 | def test_b(): pass
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> test_u.py:1:1
+  |
+1 | import unittest
+  | ^^^^^^^^^^^^^^^
+2 | class T(unittest.TestCase):
+3 |     def test_x(self): self.assertEqual(1, 2)
+  |
+help: Organize imports
+  |
+1 | import unittest
+2 +
+3 +
+4 | class T(unittest.TestCase):
+  |
+
+Found 6 errors.
+[*] 6 fixable with `--fix`.

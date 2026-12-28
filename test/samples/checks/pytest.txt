@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.7, pytest-9.1.0, pluggy-1.6.0
+rootdir: /project
+plugins: anyio-4.12.0
+collected 6 items / 1 error
+
+==================================== ERRORS ====================================
+__________________________ ERROR collecting test_b.py __________________________
+ImportError while importing test module '/project/test_b.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_b.py:1: in <module>
+    import missing_thing
+E   ModuleNotFoundError: No module named 'missing_thing'
+=========================== short test summary info ============================
+ERROR test_b.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.10s ===============================

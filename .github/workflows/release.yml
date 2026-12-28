@@ -1,0 +1,129 @@
+# Builds raharness for every system, tests each build where it will run, and
+# publishes the release. Start it with a tag that is the version in package.json:
+#
+#   git tag v1.2.3 && git push origin v1.2.3
+#
+# Started by hand, it does everything except publishing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: "1.3.14"
+
+jobs:
+  # On a Mac, which is needed to sign the programs for Macs.
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Check that the tag is the version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(bun -p 'require("./package.json").version')"
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run build --all
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          if-no-files-found: error
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/install.sh
+            dist/install.ps1
+            dist/SHA256SUMS
+
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Run every third test file
+        run: bun test $(ls test/*.test.ts | awk 'NR % 3 == ${{ matrix.part }}')
+
+  test-installed:
+    needs: build
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: darwin-arm64, runner: macos-latest, file: tar.gz }
+          - { system: darwin-x64, runner: macos-15-intel, file: tar.gz }
+          - { system: linux-x64, runner: ubuntu-latest, file: tar.gz }
+          - { system: linux-arm64, runner: ubuntu-24.04-arm, file: tar.gz }
+          - { system: windows-x64, runner: windows-latest, file: zip }
+          - { system: windows-arm64, runner: windows-11-arm, file: zip }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - run: bun test test/installed.test.ts
+        env:
+          RAHARNESS_ARCHIVE: dist/raharness-${{ matrix.system }}.${{ matrix.file }}
+
+  test-installed-alpine:
+    needs: build
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux-x64-musl, runner: ubuntu-latest }
+          - { system: linux-arm64-musl, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Test in Alpine
+        run: |
+          docker run --rm -v "$PWD":/repo -w /repo \
+            -e RAHARNESS_ARCHIVE=dist/raharness-${{ matrix.system }}.tar.gz \
+            oven/bun:$BUN_VERSION-alpine \
+            sh -c 'apk add -q curl && bun install --frozen-lockfile && bun test test/installed.test.ts'
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [test, test-installed, test-installed-alpine]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

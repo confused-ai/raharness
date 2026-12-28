@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Image to 3D Avatar</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Image to 3D Avatar</h1>
+    <p>Upload a 2D picture of a person or character (PNG, JPEG or WebP, up to 10 MB).</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <form id="upload-form">
+        <label id="drop-zone" for="file-input">
+          <span id="drop-text">Choose an image or drop it here</span>
+          <img id="preview" alt="" hidden />
+        </label>
+        <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <button id="submit" type="submit" disabled>Create avatar</button>
+      </form>
+      <p id="status" role="status"></p>
+      <dl id="details" hidden>
+        <dt>Source</dt><dd id="detail-source"></dd>
+        <dt>Vertices</dt><dd id="detail-vertices"></dd>
+        <dt>Triangles</dt><dd id="detail-triangles"></dd>
+      </dl>
+      <a id="download" href="#" hidden download="avatar.glb">Download avatar (.glb)</a>
+    </section>
+
+    <section class="panel viewer-panel">
+      <div id="viewer" aria-label="3D avatar viewer"></div>
+      <p class="hint">Drag to rotate, scroll to zoom.</p>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

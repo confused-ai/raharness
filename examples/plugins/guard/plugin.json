@@ -1,0 +1,6 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "description": "Stops chosen commands and keeps an audit log",
+  "main": "main.ts"
+}

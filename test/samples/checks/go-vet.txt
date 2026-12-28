@@ -1,0 +1,3 @@
+# example/sub
+# [example/sub]
+vet: sub/s.go:2:23: cannot use "x" (untyped string constant) as int value in return statement

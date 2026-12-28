@@ -1,0 +1,8 @@
+# example/sub [example/sub.test]
+sub/s.go:2:23: cannot use "x" (untyped string constant) as int value in return statement
+--- FAIL: TestAdd (0.00s)
+    a_test.go:3: got -1
+FAIL
+FAIL	example	0.345s
+FAIL	example/sub [build failed]
+FAIL

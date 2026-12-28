@@ -1,0 +1,56 @@
+{
+  "name": "Raharness",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "main.ts",
+  "scripts": {
+    "start": "bun run main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "build": "bun run scripts/build.ts",
+    "test:installed": "bun run scripts/build.ts --test",
+    "evals": "bun run test/evals/run.ts",
+    "prices": "bun run scripts/update-prices.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.172",
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/azure": "^4.0.152",
+    "@ai-sdk/deepseek": "^3.0.105",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/google-vertex": "^5.0.172",
+    "@ai-sdk/groq": "^4.0.102",
+    "@ai-sdk/mcp": "^2.0.122",
+    "@ai-sdk/mistral": "^4.0.107",
+    "@ai-sdk/openai": "^4.0.144",
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@ai-sdk/xai": "^5.0.70",
+    "ai": "^7.1.20",
+    "chalk": "^6.0.1",
+    "diff": "^10.0.1",
+    "docx": "9.21.0",
+    "dotenv": "^18.0.10",
+    "fflate": "0.8.4",
+    "fontkit": "3.1.1",
+    "ink": "^8.0.0",
+    "lowlight": "^3.3.0",
+    "marked": "^18.4.4",
+    "pdfmake": "0.3.16",
+    "pptxgenjs": "4.0.1",
+    "react": "^19.3.1",
+    "unpdf": "3.1.0",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "image-size": "^2.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/json-schema": "^7.0.15",
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}
