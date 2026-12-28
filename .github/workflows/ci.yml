@@ -34,14 +34,19 @@ jobs:
       - run: bun audit --audit-level=high
 
   test:
-    name: Tests ${{ matrix.system }} ${{ matrix.part }}
+    name: Tests ${{ matrix.system }} ${{ matrix.part }} of ${{ matrix.parts }}
     runs-on: ${{ matrix.system }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        system: [macos-latest, ubuntu-latest]
-        part: [0, 1, 2]
+        include:
+          - { system: ubuntu-latest, part: 1, parts: 3 }
+          - { system: ubuntu-latest, part: 2, parts: 3 }
+          - { system: ubuntu-latest, part: 3, parts: 3 }
+          # One job, as GitHub has few Macs and drops jobs that wait too long. It
+          # has more of those with Intel.
+          - { system: macos-15-intel, part: 1, parts: 1 }
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -55,6 +60,6 @@ jobs:
           sudo apt-get install -yq bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun install --frozen-lockfile
-      - name: Run every third test file
+      - name: Run the test files of this part
         # The Macs of GitHub can take several times as long as one on a desk.
-        run: bun test --timeout 30000 $(ls test/*.test.ts | awk 'NR % 3 == ${{ matrix.part }}')
+        run: bun test --timeout 30000 $(ls test/*.test.ts | awk 'NR % ${{ matrix.parts }} == ${{ matrix.part }} - 1')
