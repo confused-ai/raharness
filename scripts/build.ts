@@ -146,8 +146,12 @@ async function thisSystem(): Promise<string> {
 const args = process.argv.slice(2);
 const isRelease = args.includes("--all");
 const named = args.filter((arg) => !arg.startsWith("--"));
+// Only a Mac can sign programs for Macs, see release-mac.sh.
+const possible = Object.keys(TARGETS).filter(
+  (system) => process.platform === "darwin" || !system.startsWith("darwin"),
+);
 const systems = isRelease
-  ? Object.keys(TARGETS)
+  ? possible
   : named.length > 0
     ? named
     : [await thisSystem()];

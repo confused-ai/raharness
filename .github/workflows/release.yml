@@ -1,9 +1,10 @@
-# Builds raharness for every system, tests each build where it will run, except
-# that for Macs with Apple chips, and publishes the release. Start it with a tag that is the version in package.json:
+# Builds raharness for Linux and Windows, tests each build where it will run, and
+# makes a draft of the release. scripts/release-mac.sh adds the programs for Macs on
+# the Mac of a maintainer, and publishes it. Start it with a tag that is the version in package.json:
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 #
-# Started by hand, it does everything except publishing.
+# Started by hand, it does everything except the draft.
 name: Release
 
 on:
@@ -18,10 +19,8 @@ env:
   BUN_VERSION: "1.3.14"
 
 jobs:
-  # The only job on a Mac, which is needed to sign the programs for Macs. GitHub has
-  # more of those with Intel, and drops jobs that wait too long for one.
   build:
-    runs-on: macos-15-intel
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -34,10 +33,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run build --all
-      - name: Test the program for Macs with Intel
-        run: bun test --timeout 30000 test/installed.test.ts
-        env:
-          RAHARNESS_ARCHIVE: dist/raharness-darwin-x64.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: release
@@ -104,7 +99,7 @@ jobs:
             oven/bun:$BUN_VERSION-alpine \
             sh -c 'apk add -q curl && bun install --frozen-lockfile && bun test test/installed.test.ts'
 
-  publish:
+  draft:
     if: github.ref_type == 'tag'
     needs: [ci, test-installed, test-installed-alpine]
     runs-on: ubuntu-latest
@@ -121,35 +116,9 @@ jobs:
           path: dist
       - name: Write the notes
         run: scripts/release-notes.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > notes.md
-      - name: Publish
+      - name: Make the draft
         run: |
-          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file notes.md --title "Raharness $GITHUB_REF_NAME" "$kind"
+          case "$GITHUB_REF_NAME" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --notes-file notes.md --title "Raharness $GITHUB_REF_NAME" --prerelease="$prerelease"
         env:
           GH_TOKEN: ${{ github.token }}
-
-  # What users do: the public command, with nothing of this repository there.
-  install:
-    name: Install on ${{ matrix.runner }}
-    needs: publish
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-latest, windows-latest]
-    env:
-      RAHARNESS_VERSION: ${{ github.ref_name }}
-      FROM: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
-    steps:
-      - name: Install
-        if: runner.os != 'Windows'
-        run: |
-          curl -fsSL "$FROM/install.sh" | sh
-          test "v$("$HOME/.local/bin/raharness" --version)" = "$RAHARNESS_VERSION"
-      - name: Install on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          irm "$env:FROM/install.ps1" | iex
-          if ("v$(raharness --version)" -ne $env:RAHARNESS_VERSION) { throw "Another version was installed." }

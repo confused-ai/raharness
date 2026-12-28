@@ -44,6 +44,8 @@ const systemEnv = (home: string): Record<string, string> => ({
         "SystemDrive",
       ],
       ...["windir", "ComSpec", "ProgramFiles", "ProgramData", "LOCALAPPDATA"],
+      // For release-mac.sh, which tests the program for Intel on an Apple chip.
+      "ROSETTA_ADVERTISE_AVX",
     ]
       .filter((name) => Bun.env[name])
       .map((name) => [name, Bun.env[name]!]),

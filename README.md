@@ -141,12 +141,19 @@ bun run prices           # updates the prices of the models
 How it is built, and why, is in the [design](docs/harness-spec.md).
 
 Every push and pull request is [checked](.github/workflows/ci.yml): types, format, known
-vulnerabilities, and all tests on macOS and Linux.
+vulnerabilities, and all tests on Linux.
 
 To release, open [New version](https://github.com/confused-ai/raharness/actions/workflows/new-version.yml),
 click **Run workflow** and choose patch, minor or major. That tags the next version, and
-[the release](.github/workflows/release.yml) builds all systems, tests every build on its own
-system, and publishes only if all tests pass. Commits that start with `feat:`, `fix:` or `perf:`
+[the release](.github/workflows/release.yml) builds and tests the programs for Linux and Windows.
+If all tests pass, it makes a draft. Then run this on a Mac, which runs all tests there, adds the
+programs for Macs and publishes the release:
+
+```sh
+scripts/release-mac.sh v1.2.3
+```
+
+Commits that start with `feat:`, `fix:` or `perf:`
 are listed in its notes.
 
 ## License
