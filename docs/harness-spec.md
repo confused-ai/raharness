@@ -25,7 +25,7 @@ Three rules decide every design question:
 
 ## 2. What exists today
 
-Typecheck is clean; 972 tests pass, 11 are skipped (10 of them test a built program, and pass there).
+Typecheck is clean; 1,053 tests pass, 12 are skipped (10 of them test a built program, and pass there).
 
 | Part            | Status | What is there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | What is missing                           |
 | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -84,8 +84,7 @@ what it does not:
   tasks solved did not rise:** differences of one or two in 30 are chance.
 - With the default limit, nothing got worse. Haiku 5.5 solves these tasks without help, so the
   repairs hardly come into play. They are tested with scripted replies.
-- **No small local model was measured.** The harness is built for them, but that it works well
-  with one is not shown yet. Run `/model check`, then `bun run evals`, on the reference model.
+- A small local model was only tried later, and only a little: see below.
 - `consistent-change` causes nearly all failures. It was solved in 3 of 6 attempts before and
   in 12 of 30 now, which is no clear difference: the model changes the code and its test,
   leaves the old limit in the proxy's settings, and says that it is done.
@@ -156,6 +155,25 @@ the mean for one attempt.
 - **Two of the three cheap attempts at `spreadsheet` had failed** after 3 or 4 steps, so the 85k
   tokens of that day are no goal. It takes 492k now, and is solved.
 - The attempts of both days are too few to say which of the changes solved more.
+
+### First tries with a small local model
+
+`qwen3.5:9b` through Ollama on a Mac with an M4, with 32k context, one attempt after another. That
+is enough to find faults, but not to say how many tasks such a model solves.
+
+| Task         | Before | With the change below | What went wrong                                         |
+| ------------ | ------ | --------------------- | ------------------------------------------------------- |
+| `question`   | 1 of 1 | not run               |                                                         |
+| `fix-bug`    | 1 of 1 | not run               |                                                         |
+| `not-stated` | 1 of 1 | not run               |                                                         |
+| `invoice`    | 0 of 1 | 2 of 2                | Stopped after a thought                                 |
+| `expenses`   | 0 of 1 | 0 of 2                | Stopped after a thought; no total in the sheet; no time |
+| `minutes`    | 0 of 1 | not run               | Listed a task that was already done                     |
+
+- **It planned the next step and then ended its turn,** without a tool call or a word to the user.
+  Now it is asked to go on (5.4). That happened in all four attempts after the change, and it went
+  on each time.
+- An attempt took about two minutes in the first six.
 
 ## 3. Guarantees
 
@@ -321,6 +339,10 @@ Once old results were summarized or cleared, the model may ask for them again.
 **Cut-off replies.** If the output limit cuts off a reply without tool calls, the model is asked
 to go on from there, twice in a row at most. If only thoughts were cut off, it is asked again
 without thinking.
+
+**Silent replies.** Small models plan their next tool call in their thoughts and then end the turn
+without it. A reply with thoughts and nothing else is asked to go on, once until a tool runs. An
+empty reply after a tool still ends the turn: some models say in that way that they are done.
 
 **The report** is one more request with the same tools, so that the cache still applies; calls
 in it do not run. If the model does not write one, the harness does, from what it recorded.
@@ -1063,7 +1085,7 @@ Each phase is useful on its own and ends with a check.
 
 | Phase               | Contents                                                                | Done when                                                                                                                  |
 | ------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **0. Measure**      | Eval runner with 10 tasks (5.13)                                        | Built. The baseline is from Claude Haiku 5.5; a small local model is still to be measured                                  |
+| **0. Measure**      | Eval runner with 10 tasks (5.13)                                        | Built. The baseline is from Claude Haiku 5.5; a small local model had 10 attempts so far                                   |
 | **1. Survive**      | Profiles, repair, context budget, loop control, output (5.1 – 5.4, 5.6) | Built. D1 to D7 are fixed                                                                                                  |
 | **2. Be right**     | Verification, editing, undo (5.5, 5.7, 5.12)                            | Built. "Verified" was never wrong in the evals. That a small model solves more is shown only with a stand-in, not measured |
 | **3. Load on need** | Skills, tools on demand (5.8, 5.9)                                      | The targets in 5.8 and 5.9 are met                                                                                         |
