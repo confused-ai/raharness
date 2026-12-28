@@ -1,6 +1,6 @@
 import { errorMessage } from "../errors";
 import { logEvent } from "../logger";
-import { containsSecret } from "../secrets";
+import { containsSecret, HIDDEN_SECRET } from "../secrets";
 import type {
   KnowledgeStore,
   ResultInfo,
@@ -246,6 +246,8 @@ export class Knowledge {
     const isKept =
       result.length <= MAX_RESULT_CHARS &&
       !containsSecret(`${intent}\n${result}`) &&
+      // Most tools have hidden it by now.
+      !result.includes(HIDDEN_SECRET) &&
       (isUsable === undefined || (await isUsable(result)));
     const dependsOn = isKept ? await basis() : undefined;
     // What was known before is no longer the latest.

@@ -91,12 +91,14 @@ export function containsSecret(text: string): boolean {
   return FIND_SECRET.some((pattern) => pattern.test(text));
 }
 
+/** Stands where a secret was. */
+export const HIDDEN_SECRET = "[hidden: looks like a secret]";
+
 export function hideSecrets(text: string): string {
   // Finding is ten times as fast, and most texts have no secrets.
   if (!containsSecret(text)) return text;
   return HIDE_SECRET.reduce(
-    (result, pattern) =>
-      result.replace(pattern, "[hidden: looks like a secret]"),
+    (result, pattern) => result.replace(pattern, HIDDEN_SECRET),
     text,
   );
 }
