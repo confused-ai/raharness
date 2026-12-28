@@ -1,5 +1,5 @@
-# Builds raharness for every system, tests each build where it will run, and
-# publishes the release. Start it with a tag that is the version in package.json:
+# Builds raharness for every system, tests each build where it will run, except
+# that for Macs with Apple chips, and publishes the release. Start it with a tag that is the version in package.json:
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 #
