@@ -33,20 +33,16 @@ jobs:
       - run: bun run format:check
       - run: bun audit --audit-level=high
 
+  # Not on a Mac for now: GitHub has too few, and jobs wait long or are dropped. So
+  # run "bun test" on a Mac before a release, above all for the sandbox.
   test:
-    name: Tests ${{ matrix.system }} ${{ matrix.part }} of ${{ matrix.parts }}
-    runs-on: ${{ matrix.system }}
-    timeout-minutes: 30
+    name: Tests ${{ matrix.part }} of 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { system: ubuntu-latest, part: 1, parts: 3 }
-          - { system: ubuntu-latest, part: 2, parts: 3 }
-          - { system: ubuntu-latest, part: 3, parts: 3 }
-          # One job, as GitHub has few Macs and drops jobs that wait too long. It
-          # has more of those with Intel.
-          - { system: macos-15-intel, part: 1, parts: 1 }
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -54,12 +50,11 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       # Ubuntu keeps programs from making a sandbox unless this is allowed.
       - name: Set up the sandbox
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun install --frozen-lockfile
       - name: Run the test files of this part
-        # The Macs of GitHub can take several times as long as one on a desk.
-        run: bun test --timeout 30000 $(ls test/*.test.ts | awk 'NR % ${{ matrix.parts }} == ${{ matrix.part }} - 1')
+        # The computers of GitHub can take several times as long as one on a desk.
+        run: bun test --timeout 30000 $(ls test/*.test.ts | awk 'NR % 3 == ${{ matrix.part }} - 1')

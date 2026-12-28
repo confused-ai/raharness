@@ -1,9 +1,12 @@
 {
-  "name": "Raharness",
+  "name": "raharness",
   "version": "1.0.0",
   "description": "All-in-one AI agent for the terminal: documents, research, media, files and code, with any model.",
   "homepage": "https://github.com/confused-ai/raharness#readme",
-  "repository": "github:confused-ai/raharness",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/confused-ai/raharness.git"
+  },
   "license": "ISC",
   "author": "confused.ai",
   "type": "module",
@@ -57,5 +60,14 @@
     "@types/react": "^19.3.4",
     "prettier": "3.10.3",
     "typescript": "^7.1.2"
+  },
+  "directories": {
+    "doc": "docs",
+    "example": "examples",
+    "test": "test"
+  },
+  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/confused-ai/raharness/issues"
   }
 }
