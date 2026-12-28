@@ -1,4 +1,5 @@
 import { oneLine } from "../one-line";
+import { listen } from "./events";
 import { isLocal, type Gate } from "./gate";
 
 /** More than these are mostly the same mistake again. */
@@ -40,16 +41,6 @@ const place = (url: string | undefined, line: number): string => {
   const address = url ? URL.parse(url) : null;
   return address ? `(${address.pathname}:${line + 1})` : "";
 };
-
-/** The types of Bun do not know what is in these events. */
-const listen = <T>(
-  view: Bun.WebView,
-  name: `${string}.${string}`,
-  hear: (data: T) => void,
-): void =>
-  view.addEventListener(name, (event) =>
-    hear((event as unknown as { data: T }).data),
-  );
 
 /** What goes wrong on a page without showing in its text: errors and requests. */
 export class Problems {

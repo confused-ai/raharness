@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
 import { errorMessage } from "../errors";
-import { GATE_PORTS } from "../gate/ports";
 import { logEvent } from "../logger";
 import { isWithin } from "../paths";
 import { SECRET_FILE_NAMES, isSecretFileName } from "../secrets";
@@ -27,18 +26,14 @@ function sandboxPath(path: string): string {
 
 /**
  * No name lookups: they are a way to the internet. A rule cannot say "only
- * 127.0.0.1", so a server on all addresses is open to the network as well.
+ * 127.0.0.1", so a server on all addresses is open to the network as well. Do not
+ * exclude ports here: macOS ignores some of such rules. Our own servers have a
+ * password instead.
  */
 const LOCALHOST_RULES = [
   '(allow network-bind (local ip "localhost:*"))',
   '(allow network-inbound (local ip "localhost:*"))',
   '(allow network-outbound (remote ip "localhost:*"))',
-  // Behind these is the way to the internet that only the browser may use. Do not
-  // add ports: with more of these rules, macOS ignores some of them. The gates of
-  // commands have a password instead.
-  ...GATE_PORTS.map(
-    (port) => `(deny network-outbound (remote ip "localhost:${port}"))`,
-  ),
 ];
 
 /**

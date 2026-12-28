@@ -8,6 +8,7 @@ import { Gate, isLocal } from "./gate";
 import inPage from "./in-page.js" with { type: "text" };
 import type { Key } from "./keys";
 import { Problems } from "./problems";
+import { signIn } from "./sign-in";
 
 const WIDTH = 1280;
 const HEIGHT = 900;
@@ -324,6 +325,7 @@ export class Browser {
     this.pending.clear();
     await view.navigate("about:blank");
     await view.cdp("Page.enable");
+    await signIn(view, gate.password);
     await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
       source: `(() => { ${inPage}; prepare(); })()`,
     });

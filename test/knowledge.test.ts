@@ -66,8 +66,12 @@ function open(folder: string): Knowledge {
 
 /** Long enough to be worth keeping; the text of the command does not show it. */
 const SLOW = "sh check.sh";
-const slowScript = (then: string) =>
-  Bun.write("check.sh", `sleep 0.4\n${then}`);
+async function slowScript(then: string): Promise<void> {
+  await Bun.write("check.sh", `sleep 0.4\n${then}`);
+  // Nothing is kept if a file may have changed during the command, and this one
+  // would be too new to tell.
+  await Bun.sleep(50);
+}
 
 const use = (name: string, input: object): ToolUseBlock => ({
   type: "tool_use",
