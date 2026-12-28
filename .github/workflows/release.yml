@@ -71,6 +71,13 @@ jobs:
         with:
           name: release
           path: dist
+      # One test runs a command in the sandbox. Not all of these computers come with it.
+      - name: Install the sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun test test/installed.test.ts
         env:
           RAHARNESS_ARCHIVE: dist/raharness-${{ matrix.system }}.${{ matrix.file }}
@@ -92,12 +99,13 @@ jobs:
         with:
           name: release
           path: dist
+      # The sandbox needs more than a container may usually do.
       - name: Test in Alpine
         run: |
-          docker run --rm -v "$PWD":/repo -w /repo \
+          docker run --rm --privileged -v "$PWD":/repo -w /repo \
             -e RAHARNESS_ARCHIVE=dist/raharness-${{ matrix.system }}.tar.gz \
             oven/bun:$BUN_VERSION-alpine \
-            sh -c 'apk add -q curl && bun install --frozen-lockfile && bun test test/installed.test.ts'
+            sh -c 'apk add -q curl bubblewrap && bun install --frozen-lockfile && bun test test/installed.test.ts'
 
   draft:
     if: github.ref_type == 'tag'
