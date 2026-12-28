@@ -527,7 +527,7 @@ export class PhoneView implements View {
     this.say(
       `${printable(call.name)} was refused, because it ${feedback === HAS_SECRET ? "contains something that looks like a secret" : "is too long to show here"}. You can allow it at the computer.`,
     );
-    return { approved: false, feedback };
+    return { approved: false, feedback, by: "the phone could not show it" };
   }
 
   /** While the agent goes on, the phone makes no sound. */

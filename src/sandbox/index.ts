@@ -14,8 +14,8 @@ export type SandboxOptions = {
   input?: string;
   /** Folders outside the workspace that it can read, also in the hidden home folder. */
   readable?: string[];
-  /** The port of its own gate to the internet; see CommandGate. macOS only. */
-  gatePort?: number;
+  /** Its own gate to the internet; see CommandGate. On Linux it has a socket. */
+  gate?: { port: number; socket?: string };
 };
 
 export const inputFor = ({ input }: SandboxOptions): "ignore" | Blob =>

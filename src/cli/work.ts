@@ -198,7 +198,11 @@ export const pluginHooks = (
     const { name: tool, input } = call;
     const decision = await plugins.check({ tool, input, agent });
     if (!decision) return undefined;
-    if ("blocked" in decision) return decision.blocked;
+    if ("blocked" in decision) {
+      const by = `plugin: ${decision.plugin}`;
+      permissions.decided(call, { agent, requestId }, false, by);
+      return decision.blocked;
+    }
     permissions.mustAsk(call, decision.ask);
   },
   askAbout: (call: ToolUseBlock) => permissions.askAbout(call),

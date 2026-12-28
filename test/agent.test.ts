@@ -173,6 +173,26 @@ test("does not send back cut-off thoughts that have no signature", async () => {
   expect(model.requests[1].messages).toHaveLength(1);
 });
 
+test("a reply of only thoughts is asked to go on, once until a tool runs", async () => {
+  const silent = thought("end_turn", "");
+  const step = [
+    toolBlock("calculate", { expression: "1+1" }) + stop("tool_use"),
+  ];
+  using model = startModel([silent, step, silent, done, silent, silent]);
+  const first = await runAgentTurn(model.config(), newConversation(), "hi");
+  expect(first.text).toBe("done");
+  expect(JSON.stringify(model.requests[1].messages.at(-1))).toContain(
+    "no tool call",
+  );
+  expect(model.requests).toHaveLength(4);
+
+  const second = await runAgentTurn(model.config(), newConversation(), "hi");
+  expect(second).toMatchObject({ text: "", stopReason: "end_turn" });
+  expect(model.requests).toHaveLength(6);
+  // Thoughts without a signature are not kept.
+  expect(JSON.stringify(second.conversation)).not.toContain('"thinking"');
+});
+
 test("after a silence, the later steps of the turn do not wait for thoughts", async () => {
   const silent = Array.from({ length: 12 }, () => "");
   const calculate = [

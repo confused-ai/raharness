@@ -2,7 +2,7 @@
 description: Find the cause of a hard bug, crash, flaky or slow code, step by step and with proof. Use when the user says debug or diagnose, or when a first fix did not help.
 license: MIT
 metadata:
-  keywords: "debug, diagnose, crash, flaky, hangs, freezes, memory leak, keeps growing, keeps failing, keeps crashing, sometimes fails, race condition, deadlock, root cause, find the cause, no idea why, figure out why, hard bug, got slow, became slow, investigate, only fails, fails on, fails sometimes, sometimes breaks, stopped working, breaks randomly, random errors, randomly, keeps restarting, what is causing, weird bug, strange bug, track down, a bug i, there is a bug, there is a weird, cannot reproduce"
+  keywords: "debug, diagnose, crash, flaky, hangs, freezes, memory leak, keeps growing, keeps failing, keeps crashing, sometimes fails, race condition, deadlock, root cause, find the cause, no idea why, figure out why, hard bug, got slow, became slow, investigate, only fails, fails on, fails sometimes, sometimes breaks, stopped working, breaks randomly, random errors, randomly, keeps restarting, what is causing, weird bug, strange bug, track down, a bug i, there is a bug, there is a weird, cannot reproduce, throws an exception, throws an error, find the reason, only in production, only happens, at random, what causes, find out why, on my machine"
   source: https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills/engineering/diagnosing-bugs
   changes: shortened and reworded for this harness; without its script and the phase on architecture
 ---

@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { configureLogger } from "../src/logger";
 
 /**
  * Loaded before the tests, see bunfig.toml. Gives them a temporary folder of their
@@ -38,6 +39,8 @@ for (const name of readdirSync(shared)) {
 const own = mkdtempSync(join(shared, PREFIX));
 // Windows has its own names for it.
 for (const name of ["TMPDIR", "TEMP", "TMP"]) process.env[name] = own;
+// Not into the log of whoever runs the tests.
+configureLogger(join(own, "tests.log"));
 
 const project = process.cwd();
 afterAll(() => {

@@ -2,15 +2,16 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { EVERYDAY_TASKS } from "./evals/everyday-tasks";
 import { HARD_TASKS } from "./evals/hard-tasks";
 import { outcomeIn } from "./evals/outcome";
+import { setUp } from "./evals/set-up";
 import type { EvalTask } from "./evals/task";
 
-async function check(task: EvalTask, files: Record<string, string>) {
+async function check(task: EvalTask, files: NonNullable<EvalTask["solution"]>) {
   const folder = await mkdtemp(join(tmpdir(), "eval-check-"));
   try {
-    for (const [path, content] of Object.entries(files))
-      await Bun.write(join(folder, path), content);
+    await setUp(folder, files);
     return await task.check(outcomeIn(folder, ""));
   } finally {
     await rm(folder, { recursive: true, force: true });
@@ -18,7 +19,7 @@ async function check(task: EvalTask, files: Record<string, string>) {
 }
 
 // No model is asked here. A wrong check would blame the model for it.
-for (const task of HARD_TASKS)
+for (const task of [...HARD_TASKS, ...EVERYDAY_TASKS])
   if (task.solution)
     test(`the check of ${task.name} knows solved from unsolved`, async () => {
       expect(await check(task, task.files)).toBeString();

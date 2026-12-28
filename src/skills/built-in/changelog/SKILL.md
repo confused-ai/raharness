@@ -1,7 +1,7 @@
 ---
 description: Write a changelog or release notes from the git history, for users. Use when the user prepares a release, or wants to tell customers or an app store what is new since a version.
 metadata:
-  keywords: "changelog, release notes, what changed since, since version, since the last release, new release, new in version, since the last tag, since the last version, customers what is new, patch notes, customers get in, in this release"
+  keywords: "changelog, release notes, what changed since, since version, since the last release, new release, new in version, since the last tag, since the last version, customers what is new, patch notes, customers get in, in this release, summarize the commits, commits since, changes since"
 ---
 
 1. Find the range: the last tag (`git describe --tags --abbrev=0`) to HEAD, or what the user names. Look at how CHANGELOG.md and earlier notes are written, and keep that form.

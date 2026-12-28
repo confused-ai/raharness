@@ -28,7 +28,8 @@ const MAX_QUESTION_CHARS = 300;
 type Followed = { done: Promise<void>; failures: number };
 
 /** What the guards say about a call. Undefined: none objects. */
-type GuardDecision = { blocked: string } | { ask: string } | undefined;
+type GuardDecision =
+  { blocked: string; plugin: string } | { ask: string } | undefined;
 
 /** Throws if a guard returned something that it cannot mean. */
 function checkedAnswer(answer: GuardAnswer): GuardAnswer {
@@ -116,6 +117,7 @@ export class PluginHost {
         });
         return {
           blocked: `Blocked by the plugin '${name}': ${reason || "not allowed."}`,
+          plugin: name,
         };
       }
     return questions.length > 0 ? { ask: questions.join(" ") } : undefined;

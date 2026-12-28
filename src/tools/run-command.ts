@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { keysForSites, readSiteKeys, SITE, SITE_HINT } from "../gate/site-keys";
-import { NO_SITES_HERE } from "../sandbox/linux";
 import type { Skill } from "../skills/load";
 import { background, isRunning } from "./background";
 import { savedOutputExists } from "./command-output";
@@ -118,8 +117,6 @@ export const runCommandTool = (skills = NO_SKILLS) =>
       localhost,
       sites = [],
     }) => {
-      if (sites.length > 0 && process.platform === "linux")
-        throw new Error(NO_SITES_HERE);
       const internet = sites.length > 0 ? "no other internet" : "no internet";
       return [
         inBackground &&

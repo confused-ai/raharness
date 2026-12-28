@@ -2,7 +2,7 @@ import { printable, withoutControls } from "../printable";
 import { formatApprovalPrompt } from "./approval";
 import { helpText, type Command } from "./commands";
 import { UserInput } from "./input";
-import { MODES } from "./permissions";
+import { MODES, NOBODY } from "./permissions";
 import {
   describeStatus,
   type Approval,
@@ -64,7 +64,11 @@ export class PlainView implements View {
     const answer = await this.input?.answer(prompt, signal);
     return answer?.trim().toLowerCase() === "y"
       ? { approved: true, always: false }
-      : { approved: false, feedback: "" };
+      : {
+          approved: false,
+          feedback: "",
+          ...(answer === undefined && { by: NOBODY }),
+        };
   }
 
   async allowed(): Promise<void> {}

@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { loadSkills, type Skill } from "../src/skills/load";
 import { matchingSkills } from "../src/skills/match";
-import { MESSAGES } from "./skill-messages";
+import { TUNED, UNSEEN } from "./skill-messages";
 import { enterWorkspace } from "./support";
 
 let builtIn: Skill[];
@@ -33,24 +33,34 @@ test("a keyword finds its skill, but not in the name of something in code", () =
   );
 });
 
-test("most new messages get the right skill, and few get a wrong one", () => {
-  let fitting = 0;
-  let right = 0;
-  let others = 0;
-  let wrong = 0;
-  for (const [message, skills] of MESSAGES) {
-    const [first] = hintsFor(message);
-    if (skills.length === 0) {
-      others++;
-      if (first) wrong++;
-    } else if (!skills.includes("none")) {
-      fitting++;
-      if (first && skills.includes(first)) right++;
-    }
-  }
-  // Measured: 86% and 31%. The goals are 90% and 5%.
-  expect(right / fitting).toBeGreaterThanOrEqual(0.84);
-  expect(wrong / others).toBeLessThanOrEqual(0.34);
+/** Shares of messages where the first hint is right, and that get a wrong one. */
+function measure(messages: typeof UNSEEN): { right: number; wrong: number } {
+  const fitting = messages.filter(
+    ([, skills]) => skills.length > 0 && !skills.includes("none"),
+  );
+  const others = messages.filter(([, skills]) => skills.length === 0);
+  const right = fitting.filter(([message, skills]) =>
+    skills.includes(hintsFor(message)[0]!),
+  );
+  const wrong = others.filter(([message]) => hintsFor(message).length > 0);
+  return {
+    right: right.length / fitting.length,
+    wrong: wrong.length / others.length,
+  };
+}
+
+test("messages like those that the rules were made for get the right skill", () => {
+  // Measured: 99% and 5%.
+  const { right, wrong } = measure(TUNED);
+  expect(right).toBeGreaterThanOrEqual(0.95);
+  expect(wrong).toBeLessThanOrEqual(0.07);
+});
+
+test("few new messages get a wrong skill, and most the right one", () => {
+  // Measured: 74% and 12%. The goals are 90% and 5%.
+  const { right, wrong } = measure(UNSEEN);
+  expect(right).toBeGreaterThanOrEqual(0.72);
+  expect(wrong).toBeLessThanOrEqual(0.14);
 });
 
 test("keywords of the user's own skills count, and bad ones do no harm", async () => {

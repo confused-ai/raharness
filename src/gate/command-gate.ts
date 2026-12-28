@@ -130,6 +130,14 @@ export class CommandGate {
   /** Other programs on this computer can reach the port, but do not know this. */
   private readonly door = new GatePassword("command");
   port = 0;
+  /**
+   * On Linux a command has a network of its own, so it cannot reach a port here.
+   * The gate then opens none, and the sandbox shows the command this socket.
+   */
+  readonly socket =
+    process.platform === "linux"
+      ? joinPath(userFolder(), `door-${crypto.randomUUID().slice(0, 8)}.sock`)
+      : undefined;
 
   private constructor({ sites, keys, upstream = INTERNET }: GateOptions) {
     this.sites = new Set(sites);
@@ -215,7 +223,11 @@ export class CommandGate {
         else this.door.askOn(socket);
       });
       try {
-        await listen(door, port);
+        if (this.socket) {
+          await mkdir(userFolder(), { recursive: true, mode: 0o700 });
+          this.files.push(this.socket);
+        }
+        await listen(door, this.socket ?? port);
         this.servers.push(door);
         this.port = port;
         return;

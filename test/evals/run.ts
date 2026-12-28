@@ -20,6 +20,7 @@ import { parseArgs } from "node:util";
 import { mapWithLimit } from "../../src/concurrency";
 import { loadConfig } from "../../src/config";
 import type { Attempt } from "./attempt";
+import { setUp } from "./set-up";
 import type { EvalTask } from "./task";
 import { EVAL_TASKS } from "./tasks";
 
@@ -62,10 +63,7 @@ async function runAttempt(
   const folder = await mkdtemp(join(tmpdir(), `eval-${task.name}-`));
   const workspace = join(folder, "project");
   const logPath = join(folder, "harness.log");
-  for (const [path, content] of Object.entries(task.files)) {
-    await mkdir(dirname(join(workspace, path)), { recursive: true });
-    await writeFile(join(workspace, path), content);
-  }
+  await setUp(workspace, task.files);
   const child = Bun.spawn(
     [
       process.execPath,

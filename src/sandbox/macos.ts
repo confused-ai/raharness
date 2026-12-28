@@ -154,7 +154,7 @@ function sandboxProfile(
   protectedPaths: ProtectedPaths,
   marker: string,
   localhost: boolean,
-  { readOnly, gatePort }: SandboxOptions,
+  { readOnly, gate }: SandboxOptions,
   readable: ReadableFolder[],
 ): string {
   const home = homedir();
@@ -170,12 +170,12 @@ function sandboxProfile(
   return [
     "(version 1)",
     "(allow default)",
-    ...serviceRules(gatePort !== undefined),
+    ...serviceRules(gate !== undefined),
     "(deny network*)",
     ...(localhost
       ? LOCALHOST_RULES
-      : gatePort
-        ? [`(allow network-outbound (remote ip "localhost:${gatePort}"))`]
+      : gate
+        ? [`(allow network-outbound (remote ip "localhost:${gate.port}"))`]
         : []),
     ...markerRules(marker),
     `(deny file-read* (subpath ${sandboxPath(home)}))`,

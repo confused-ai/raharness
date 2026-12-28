@@ -73,6 +73,17 @@ export class TurnFiles {
     return [...(await history.changes(from.tree, to.tree)), ...skipped];
   }
 
+  /** What was in a text file before the work. */
+  async textBefore(path: string): Promise<string | undefined> {
+    const before = await this.first;
+    return before && (await this.openHistory()).read(before.tree, path);
+  }
+
+  /** What became of the files that are gone, see `FileHistory`. */
+  async gone(from: Snapshot, to: Snapshot) {
+    return (await this.openHistory()).gone(from.tree, to.tree);
+  }
+
   private async record(
     action: (history: FileHistory) => Promise<Snapshot | undefined>,
   ): Promise<Snapshot | undefined> {

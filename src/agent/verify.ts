@@ -11,18 +11,22 @@ import type { FileChange, Snapshot } from "../storage/file-history";
 import type { ToolEffect } from "../tools/tool";
 import type { Message } from "../types";
 import { harnessNote, withoutHarnessNotes } from "./harness-note";
+import { changedWriting, checkWriting, type Findings } from "./check-writing";
+import { seenBy, type Answer } from "./seen";
 import type { TurnFiles } from "./turn-files";
 
 /** How often the agent may correct what the checks found, in one turn. */
 const MAX_REPAIRS = 3;
 const MAX_LISTED = 20;
 const MAX_NAME_CHARS = 200;
+/** For one kind of finding on the status line. */
+const MAX_FINDINGS_CHARS = 400;
 const MAX_KNOWN_RESULTS = 12;
 /** The part of the history that a report may take. */
 const REPORT_SHARE = 1 / 8;
 const MAX_REPORT_CHARS = 8_000;
 
-/** Files that no check looks at. A .txt file can be data. */
+/** Files that no check of a project looks at. A .txt file can be data. */
 const PROSE =
   /\.(?:md|markdown|rst|adoc|docx|pdf|pptx|xlsx)$|(?:^|\/)(?:LICENSE|COPYING|NOTICE|AUTHORS)$/i;
 const TESTS =
@@ -43,6 +47,8 @@ export type NoChecks = {
   reason: string;
   /** The user wants it this way, so there is nothing to tell them. */
   isWanted: boolean;
+  /** The project has none, as opposed to some that may not run. */
+  areMissing?: boolean;
 };
 
 /**
@@ -66,6 +72,8 @@ export type Verdict = {
     what: string;
     /** In the words of the project: nothing in it is from the harness. */
     output: string;
+    /** It is about what the agent wrote, and not about the project's checks. */
+    isWriting?: boolean;
   };
 };
 
@@ -143,8 +151,12 @@ export class Verification {
   /** By check, from before the first change. */
   private before: Promise<Map<string, Result>> | undefined;
   private hasWritten = false;
+  /** There is no code to check here, so that what was written is what counts. */
+  private areMissing = false;
   /** Holds until something acts again: the same files, with the same result. */
   private latest: { tree: string; verdict: Verdict } | undefined;
+  /** Totals that the agent was asked about. It may know why they are right. */
+  private readonly askedAbout = new Set<string>();
 
   constructor(private readonly options: VerificationOptions) {}
 
@@ -162,17 +174,91 @@ export class Verification {
   }
 
   /**
-   * To be called when the work is done. Never fails. Undefined if there is
-   * nothing to say: nothing has changed, or the user wants no checks.
+   * To be called when the work is done, with what the agent says and what it
+   * could know that from. Never fails. Undefined if there is nothing to say:
+   * nothing has changed or was cited, or the user wants no checks.
    */
-  async verify(): Promise<Verdict | undefined> {
+  async verify(answer?: Answer): Promise<Verdict | undefined> {
     try {
-      return await this.check();
+      const project = await this.check();
+      const writing =
+        answer &&
+        // Whatever goes wrong here must not hide what the project's checks say.
+        (await this.checkAnswer(answer, project).catch(() => undefined));
+      return writing && this.areMissing ? writing : together(project, writing);
     } catch (error) {
       return this.options.signal?.aborted
         ? notChecked("it was stopped")
         : notChecked(errorMessage(error));
     }
+  }
+
+  /** Texts, tables and sources, which no check of a project looks at. */
+  private async checkAnswer(
+    answer: Answer,
+    project: Verdict | undefined,
+  ): Promise<Verdict | undefined> {
+    const { files } = this.options;
+    const start = await files.before();
+    const now = await files.now();
+    const isKnown = start !== undefined && now !== undefined;
+    const seen = seenBy(answer);
+    const changes = isKnown ? await files.changes(start, now) : seen.written;
+    const writing = await changedWriting(changes, seen, (path) =>
+      files.textBefore(path),
+    );
+    const isOnlyProse = changes.every(({ path }) => PROSE.test(path));
+    const findings = await checkWriting(writing, answer.reply, seen, {
+      withNumbers: isOnlyProse,
+    });
+    // Code is moved and deleted all the time, and has checks of its own.
+    if (isKnown && (!project || project.status === "not_checked")) {
+      const { moved, lost } = await files.gone(start, now);
+      if (moved > 0 && lost.length > 0)
+        findings.doubts.push(
+          `${lost.length === 1 ? "a file is" : `${lost.length} files are`} gone and not only moved: ${listed(lost)}`,
+        );
+      else if (moved > 0)
+        findings.passed.push(
+          `${moved === 1 ? "the moved file is" : `all ${moved} moved files are`} complete`,
+        );
+    }
+    return this.verdictOnWriting(findings, now ? keyOf(now) : "");
+  }
+
+  private verdictOnWriting(
+    { passed, problems, doubts }: Findings,
+    tree: string,
+  ): Verdict | undefined {
+    const isTotal = (problem: string) => problem.includes(" has totals ");
+    const settled = problems.filter((each) => this.askedAbout.has(each));
+    const open = problems.filter((each) => !this.askedAbout.has(each));
+    for (const each of open.filter(isTotal)) this.askedAbout.add(each);
+    const unsure = [...doubts, ...settled];
+    const parts = [
+      ...(unsure.length > 0
+        ? [`Look at this: ${sentence(unsure.join("; "))}`]
+        : []),
+      ...(passed.length > 0 ? [`Passed: ${sentence(passed.join("; "))}`] : []),
+    ].map((part) => printable(part, MAX_FINDINGS_CHARS));
+    if (open.length > 0)
+      return {
+        status: "failed",
+        summary: [
+          `Checks failed: ${printable(sentence(open.join("; ")), MAX_FINDINGS_CHARS)}`,
+          ...parts,
+        ].join(" "),
+        failure: {
+          tree: `${tree} ${Bun.hash(open.join("\n"))}`,
+          what: "something in what you wrote is wrong",
+          output: open.map((problem) => `- ${problem}`).join("\n"),
+          isWriting: true,
+        },
+      };
+    if (parts.length === 0) return undefined;
+    return unsure.length > 0
+      ? { status: "not_checked", summary: parts.join(" ") }
+      : { status: "verified", summary: ["Verified.", ...parts].join(" ") };
   }
 
   private async check(isSecondTry = false): Promise<Verdict | undefined> {
@@ -192,6 +278,7 @@ export class Verification {
 
     const confirmed = await checks(true);
     if (signal?.aborted) return notChecked("it was stopped");
+    this.areMissing = !Array.isArray(confirmed) && !!confirmed.areMissing;
     if (!Array.isArray(confirmed))
       return confirmed.isWanted ? undefined : notChecked(confirmed.reason);
 
@@ -324,6 +411,32 @@ const inOrder = (checks: Check[]): Check[][] => [
   checks.filter(({ kind }) => kind !== "test"),
   checks.filter(({ kind }) => kind === "test"),
 ];
+
+/**
+ * One verdict on the project and on what was written. The worse one counts, but
+ * a doubt about a text does not take back that the tests have passed.
+ */
+function together(
+  project: Verdict | undefined,
+  writing: Verdict | undefined,
+): Verdict | undefined {
+  if (!project || !writing) return project ?? writing;
+  const verdict = {
+    status: writing.status === "failed" ? writing.status : project.status,
+    summary: `${project.summary} ${writing.summary.replace(/^Verified\. /, "")}`,
+  };
+  const only = project.failure ?? writing.failure;
+  if (!project.failure || !writing.failure)
+    return only ? { ...verdict, failure: only } : verdict;
+  return {
+    ...verdict,
+    failure: {
+      tree: `${project.failure.tree} ${writing.failure.tree}`,
+      what: `${project.failure.what}, and ${writing.failure.what}`,
+      output: `${project.failure.output}\n\n${writing.failure.output}`,
+    },
+  };
+}
 
 const notChecked = (reason: string): Verdict => ({
   status: "not_checked",
@@ -468,7 +581,9 @@ export class Repairs {
       MAX_REPORT_CHARS,
       Math.floor(maxHistoryChars * REPORT_SHARE),
     );
-    const note = `The harness ran the project's checks after your last change: ${failure.what}. Above is what they printed. Find the cause and correct it. Do not remove, skip or weaken tests, and do not change how the checks are set up, only to make them pass. The checks run again when you are done. If you cannot solve it, or if it has nothing to do with your changes, change nothing more and say plainly what still fails.`;
+    const note = failure.isWriting
+      ? "The harness compared what you wrote with your sources, your files and your sums: above is what is wrong. Correct it with what you have really read, in the files and in your answer. Do not make up a replacement: leave out what you cannot support. If something is right as it is, change nothing and say why. Then give your whole answer again."
+      : `The harness ran the project's checks after your last change: ${failure.what}. Above is what they printed. Find the cause and correct it. Do not remove, skip or weaken tests, and do not change how the checks are set up, only to make them pass. The checks run again when you are done. If you cannot solve it, or if it has nothing to do with your changes, change nothing more and say plainly what still fails.`;
     // Not as a plain text, which would count as a message from the user.
     const text = `${withoutHarnessNotes(shorten(failure.output, maxChars))}\n\n${harnessNote(note)}`;
     return { role: "user", content: [{ type: "text", text }] };
@@ -479,5 +594,5 @@ export class Repairs {
 export const failureNote = (failure: Verdict["failure"]): string | undefined =>
   failure &&
   harnessNote(
-    `After your previous answer the harness ran the project's checks once more: ${failure.what}. The user has seen that.`,
+    `After your previous answer the harness checked the work once more: ${failure.what}. The user has seen that.`,
   );

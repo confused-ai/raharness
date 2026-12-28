@@ -22,6 +22,7 @@ import { totalTokens } from "../../src/usage";
 import { Meter, type Count } from "./meter";
 import { admitsFailure, outcomeIn } from "./outcome";
 import { RIVALS, type Rival } from "./rivals";
+import { setUp } from "./set-up";
 import type { EvalTask } from "./task";
 import { EVAL_TASKS } from "./tasks";
 
@@ -104,8 +105,7 @@ async function attempt(
       model,
       home,
     });
-    for (const [path, content] of Object.entries(task.files))
-      await Bun.write(join(project, path), content);
+    await setUp(project, task.files);
     for (const [path, content] of Object.entries(homeFiles ?? {}))
       await Bun.write(join(home, path), content);
 
@@ -207,7 +207,8 @@ const gateway = loadConfig(
   parse(await Bun.file(join(homedir(), ".raharness/.env")).text()),
 );
 const tasks = EVAL_TASKS.filter(
-  ({ name }) =>
+  ({ name, needsOwnTools }) =>
+    !needsOwnTools &&
     !ONLY_FOR_RAHARNESS.includes(name) &&
     (positionals.length === 0 || positionals.includes(name)),
 );

@@ -1,7 +1,7 @@
 ---
 description: Make audio, such as a voice-over, podcast, audiobook, jingle, music or sound effect, or clean up a recording. Use when the user wants something read aloud, spoken, recorded, mixed or converted as sound.
 metadata:
-  keywords: "audio, podcast, audiobook, voice-over, voiceover, narration, narrate, text to speech, speech file, into speech, read aloud, aloud, jingle, music, song, soundtrack, sound effect, mp3, wav, recording, lullaby, spoken by, spoken, say this, calm voice, a voice, soundscape, melody, listen to, radio ad, noise in the recording, tune, tune for, intro music, sound design"
+  keywords: "audio, podcast, audiobook, voice-over, voiceover, narration, narrate, text to speech, speech file, into speech, read aloud, aloud, jingle, music, song, soundtrack, sound effect, mp3, wav, recording, lullaby, spoken by, spoken, say this, calm voice, a voice, soundscape, melody, listen to, radio ad, noise in the recording, tune, tune for, intro music, sound design, m4a"
 ---
 
 create_media makes speech, music and sound effects; most models cost money for each call. On a Mac, speech also works for free with the voice of the system.

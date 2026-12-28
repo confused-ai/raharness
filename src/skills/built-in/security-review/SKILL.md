@@ -1,7 +1,7 @@
 ---
 description: Look for security holes (vulnerabilities) in a change or in a part of the code. Use when the user asks for a security review, or whether code is safe to expose.
 metadata:
-  keywords: "security review, security audit, security hole, security holes, vulnerability, vulnerabilities, exploit, hack, hacker, sql injection, injection, xss, csrf, penetration test, is it secure, safe to expose, secure enough, security problems, attacker, attack, hacked, secure, leak data, data leak, access other users, authorization flaw, malicious, security, bypass, safe from, leaked"
+  keywords: "security review, security audit, security hole, security holes, vulnerability, vulnerabilities, exploit, hack, hacker, sql injection, injection, xss, csrf, penetration test, is it secure, safe to expose, secure enough, security problems, attacker, attack, hacked, secure, leak data, data leak, access other users, authorization flaw, malicious, security, bypass, safe from, leaked, break into, get hacked, could be hacked, hack into"
 ---
 
 Find holes that somebody could really use. Report them; change nothing unless the user asked for fixes.

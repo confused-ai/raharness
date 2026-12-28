@@ -95,7 +95,7 @@ left to the model:
 - **It asks first.** In the normal mode you approve each file change and command. Your own rules
   can allow, ask about or forbid anything.
 - **Commands run in a sandbox** of your operating system, without internet. When one needs a site,
-  you approve exactly that site (macOS so far).
+  you approve exactly that site.
 - **Your keys stay yours.** They are saved on your computer and sent only to their own provider.
   The agent cannot read them.
 - **Its browser is not your browser.** It has a separate, empty profile and never sees your

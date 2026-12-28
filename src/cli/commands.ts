@@ -50,6 +50,11 @@ const CHECK_CHOICES: Choice[] = [
   { value: "reset", description: "forget it, and be asked again" },
 ];
 
+const DECISION_CHOICES: Choice[] = [
+  { value: "refused", description: "only what did not run" },
+  { value: "all", description: "more of them, from every folder" },
+];
+
 const PLUGIN_CHOICES: Choice[] = [
   {
     value: "add",
@@ -143,6 +148,12 @@ export const listCommands = ({
   {
     name: "/permissions",
     description: "show the rules for what may run",
+  },
+  {
+    name: "/decisions",
+    argument: "[refused] [all]",
+    description: "show what was allowed and refused here, and who decided",
+    choices: () => DECISION_CHOICES,
   },
   {
     name: "/model",

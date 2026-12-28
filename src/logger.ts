@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { errorMessage } from "./errors";
-import { isWithin } from "./paths";
+import { defaultLogFile, isWithin, userFolder } from "./paths";
 
 type LogLevel = "info" | "warn" | "error";
 export type LogDetails = Record<string, string | number | boolean | undefined>;
@@ -24,7 +24,7 @@ const {
 } = constants;
 const IS_LINKED = "it is a link, or not a regular file";
 
-let logFilePath = resolve(process.cwd(), "logs/harness.log");
+let logFilePath = defaultLogFile();
 let queuedLines: string[] = [];
 /** Set while lines are being written. */
 let writing: Promise<void> | undefined;
@@ -49,7 +49,9 @@ async function rotateLog(path: string): Promise<void> {
   if (size > MAX_LOG_BYTES) await rename(path, `${path}.1`);
 }
 
-const isInWorkspace = (path: string): boolean => isWithin(process.cwd(), path);
+/** The user's own folder is safe from commands, also if it is in the workspace. */
+const isInWorkspace = (path: string): boolean =>
+  isWithin(process.cwd(), path) && !isWithin(userFolder(), path);
 
 async function assertRealFolder(path: string): Promise<void> {
   if (!isInWorkspace(path)) return;
@@ -88,7 +90,7 @@ async function writeQueuedLines(): Promise<void> {
     // It can be set anew meanwhile.
     const path = logFilePath;
     try {
-      await mkdir(dirname(path), { recursive: true });
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
       await assertRealFolder(path);
       await rotateLog(path);
     } catch (error) {

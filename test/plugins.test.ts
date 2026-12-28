@@ -184,6 +184,7 @@ test.each([
   const host = new PluginHost(await loadPlugins(root), undefined, 50);
   expect(await host.check(call)).toEqual({
     blocked: expect.stringContaining(reason),
+    plugin: "rules",
   });
 });
 
@@ -303,6 +304,7 @@ test("the example asks about chosen commands, and blocks others", async () => {
   });
   expect(await check("rm -r old; git push")).toEqual({
     blocked: expect.stringContaining("not allowed"),
+    plugin: "guard",
   });
 });
 
@@ -367,6 +369,7 @@ test("a guard that blocks counts for more than one that asks", async () => {
   }`);
   expect(await host.check(call)).toEqual({
     blocked: "Blocked by the plugin 'kit': never",
+    plugin: "kit",
   });
   expect(await host.check({ ...call, agent: "coding" })).toEqual({
     ask: "Asked by the plugin 'kit': sure? Asked by the plugin 'kit'",

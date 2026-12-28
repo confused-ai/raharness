@@ -2,7 +2,12 @@
 
 import "./src/environment";
 import { errorMessage } from "./src/errors";
-import { SCHEDULED, SEARCH_WORKER, VERSION } from "./src/installed";
+import {
+  GATE_HELPER,
+  SCHEDULED,
+  SEARCH_WORKER,
+  VERSION,
+} from "./src/installed";
 
 const HELP = `Usage: raharness [options]
        raharness run [--edits] <task>      do one task, print the answer and end
@@ -43,6 +48,12 @@ async function setUpFirst(): Promise<void> {
 async function run(args: string[]): Promise<void> {
   if (args[0] === SEARCH_WORKER)
     return (await import("./src/tools/search-worker")).runSearchWorker();
+  if (args[0] === GATE_HELPER)
+    process.exit(
+      await (
+        await import("./src/sandbox/gate-helper")
+      ).runBesideGate(args.slice(1)),
+    );
   if (args[0] === SCHEDULED)
     return (await import("./src/cli/scheduled-run")).runScheduled(args[1]);
   // Its task may contain any word, so the options below are not looked for.

@@ -152,6 +152,15 @@ const CONTINUE_THOUGHTS = noteToModel(
   "Your thoughts reached the output limit before you answered or used a tool. Do not start over. Decide with what you have, and do the next step now.",
 );
 
+const STOPPED_SILENTLY: AssistantBlock = {
+  type: "text",
+  text: "(I stopped here without an answer or a tool call.)",
+};
+
+const CONTINUE_SILENT = noteToModel(
+  "Your last reply had no text and no tool call, so nothing was done and the user has seen nothing. If work is left, do its next step now with a tool. If all is done, tell the user the result.",
+);
+
 const CONTINUE = noteToModel(
   "Your reply reached the output limit and was cut off. The user has seen it up to there. Go on from exactly there and repeat nothing. If there is work to do, do it with the tools now, a long file in several smaller steps.",
 );
@@ -283,6 +292,10 @@ async function askAvailableModel(
 const isSigned = ({ providerMetadata = {} }: AssistantBlock): boolean =>
   Object.values(providerMetadata).some((data) => Boolean(data.signature));
 
+/** Also true for a reply with nothing in it. */
+const isOnlyThought = ({ content }: ModelResponse): boolean =>
+  content.every(({ type }) => type === "thinking");
+
 /** Runs the tools that a reply asks for. Returns what to add to the conversation. */
 async function completeStep(
   response: ModelResponse,
@@ -294,11 +307,13 @@ async function completeStep(
   // The model may end a turn without saying anything. The API does not accept
   // empty messages, so there is nothing to store then.
   const cutOff = stopReason === "max_tokens";
-  const isOnlyThought = content.every((block) => block.type === "thinking");
   if (content.length === 0) return { added: [], continues: false };
-  if (cutOff && isOnlyThought) {
+  if (isOnlyThought(response)) {
     // Some of the work may be in there. A message must not end with a thought.
-    const kept: AssistantBlock[] = [...content, THOUGHTS_END];
+    const kept: AssistantBlock[] = [
+      ...content,
+      cutOff ? THOUGHTS_END : STOPPED_SILENTLY,
+    ];
     const added: Message[] = content.every(isSigned)
       ? [{ role: "assistant", content: kept }]
       : [];
@@ -404,12 +419,13 @@ async function reportOn(
   return report;
 }
 
-async function checkWork({
-  verification,
-  requestId,
-}: StepOptions): Promise<Verdict | undefined> {
+async function checkWork(
+  { verification, requestId, system }: StepOptions,
+  { messages }: Conversation,
+  reply: string,
+): Promise<Verdict | undefined> {
   const startedAt = performance.now();
-  const verdict = await verification?.verify();
+  const verdict = await verification?.verify({ messages, system, reply });
   if (verdict)
     logEvent("info", "work.checked", requestId, {
       status: verdict.status,
@@ -482,6 +498,8 @@ export async function runAgentTurn(
   const repairs = new Repairs();
   /** The parts so far of a reply that goes on after the output limit. */
   let parts: string[] = [];
+  /** Small models plan a tool call and then stop. Asked once for each time. */
+  let askedToGoOn = false;
   /** It starts with the usual model again, which cannot use another's thinking. */
   const forNextTurn = (after: Conversation): Conversation =>
     current === config
@@ -574,25 +592,39 @@ export async function runAgentTurn(
       if (goesOn) {
         logEvent("info", "model.reply_continued", stepOptions.requestId);
         parts.push(text);
-        const isOnlyThought = response.content.every(
-          ({ type }) => type === "thinking",
-        );
+        const thoughtOnly = isOnlyThought(response);
         // It can go on from its thoughts once. After that, or without them, it
         // would only think for as long again.
-        if (isOnlyThought && (added.length === 0 || parts.length > 1))
+        if (thoughtOnly && (added.length === 0 || parts.length > 1))
           stepOptions.thinking.isOff = true;
         if (added.length > 0)
           conversation = {
             ...conversation,
             messages: [
               ...conversation.messages,
-              isOnlyThought ? CONTINUE_THOUGHTS : CONTINUE,
+              thoughtOnly ? CONTINUE_THOUGHTS : CONTINUE,
             ],
           };
         continue;
       }
+      // Without even a thought, it has nothing left to do.
+      const stoppedSilently =
+        !earlyStop &&
+        response.stop_reason === "end_turn" &&
+        response.content.length > 0 &&
+        isOnlyThought(response);
+      if (stoppedSilently && !askedToGoOn) {
+        logEvent("info", "model.silent_reply", stepOptions.requestId);
+        askedToGoOn = true;
+        conversation = {
+          ...conversation,
+          messages: [...conversation.messages, CONTINUE_SILENT],
+        };
+        continue;
+      }
       if (!continues) {
-        const verdict = await checkWork(stepOptions);
+        const reply = [...parts, text].join("");
+        const verdict = await checkWork(stepOptions, conversation, reply);
         const canRepair = response.stop_reason === "end_turn" && !earlyStop;
         const report = canRepair
           ? repairs.next(verdict?.failure, limits.maxHistoryChars)
@@ -600,7 +632,7 @@ export async function runAgentTurn(
         if (!report)
           return {
             conversation: forNextTurn(conversation),
-            text: [...parts, text].join(""),
+            text: reply,
             stopReason: response.stop_reason,
             verdict,
           };
@@ -615,6 +647,7 @@ export async function runAgentTurn(
       }
 
       parts = [];
+      askedToGoOn = false;
       if (!earlyStop) continue;
       const report = await reportOn(
         conversation,
@@ -635,7 +668,7 @@ export async function runAgentTurn(
         conversation: forNextTurn(conversation),
         text: report,
         stopReason: earlyStop,
-        verdict: await checkWork(stepOptions),
+        verdict: await checkWork(stepOptions, conversation, report),
       };
     }
   } catch (error) {

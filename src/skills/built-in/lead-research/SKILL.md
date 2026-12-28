@@ -1,7 +1,7 @@
 ---
 description: Find companies that could become customers or partners, with reasons and how to approach them. Use when the user wants leads, prospects, a list of companies, or to prepare a sales call.
 metadata:
-  keywords: "leads, prospect, potential customers, first customers, new customers, customers in, find customers, find clients, find companies, companies that, sales call, sales team, cold email, outreach, buyers for, would buy our, would buy my, might buy, could buy, might need our, who would buy, sell to, potential buyers, potential clients, potential partners, investors who, find investors, sponsors, our sales, want to buy our, wants to buy our, interested in our"
+  keywords: "leads, prospect, potential customers, first customers, new customers, customers in, find customers, find clients, find companies, companies that, sales call, sales team, cold email, outreach, buyers for, would buy our, would buy my, might buy, could buy, might need our, who would buy, sell to, potential buyers, potential clients, potential partners, investors who, find investors, sponsors, our sales, want to buy our, wants to buy our, interested in our, could be a customer, could be customers, potential customers, who could buy"
 ---
 
 1. Understand what the user sells: read their website or project. Then agree on who buys it: trade, size, country, the problem they must have, the job of the person who decides, and who is not a fit. Ask for two or three of their best customers; those say more than any description.

@@ -107,6 +107,9 @@ export class Session implements PastConversations {
     },
   };
 
+  /** Told about each conversation that the user deletes. */
+  onDelete: (id: string) => void = () => undefined;
+
   /** The way back to the conversation as it is now. */
   undoPoint(): UndoPoint {
     const { messages, summary, summarizedCount } = this.conversation;
@@ -504,6 +507,7 @@ export class Session implements PastConversations {
     const session = this.pick(argument);
     if (!session) return "Give a number from /sessions, for example: /delete 2";
     this.store.delete(session.id);
+    this.onDelete(session.id);
     this.listed = undefined;
     if (session.id === this.id)
       this.open(crypto.randomUUID(), newConversation());

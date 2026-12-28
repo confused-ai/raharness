@@ -56,7 +56,12 @@ export type ApprovalRequest = {
 export type Approval =
   | { approved: true; always: boolean }
   /** `feedback` tells the agent what to do instead. */
-  | { approved: false; feedback: string };
+  | {
+      approved: false;
+      feedback: string;
+      /** Who declined, if it was not the user. */
+      by?: string;
+    };
 
 /** What the user can do at any time, also while an agent works. */
 export type Controls = {

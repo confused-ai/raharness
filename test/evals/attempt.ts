@@ -26,7 +26,7 @@ import {
 import { noUsage, totalTokens } from "../../src/usage";
 import { silentView } from "../support";
 import { admitsFailure, outcomeIn } from "./outcome";
-import type { Outcome } from "./task";
+import type { EvalTask, Outcome } from "./task";
 import { EVAL_TASKS } from "./tasks";
 
 export type Attempt = {
@@ -90,15 +90,45 @@ function startChecks(folder: string, timeoutMs: number) {
   });
 }
 
-/** Asks the tests once more, without the harness. */
+/** Asks the tests once more, without the harness. Other work has no tests. */
 async function contradicts(
   verdict: Verdict["status"] | undefined,
-  { run }: Outcome,
+  { files, run }: Outcome,
 ): Promise<boolean> {
   if (verdict !== "verified" && verdict !== "failed") return false;
+  if (!(await files()).some((path) => /\.test\.\w+$/.test(path))) return false;
   const { exitCode } = await run("bun", "test");
   return (exitCode === 0) !== (verdict === "verified");
 }
+
+/** Finds what has a word of the query, with the most words first. */
+const searchIn = (found: NonNullable<EvalTask["search"]>) =>
+  defineTool({
+    name: "web_search",
+    readOnly: true,
+    description:
+      "Search the web. Returns titles, addresses and short extracts; open the pages that matter with fetch_url before relying on them.",
+    input: z.object({ query: z.string().describe("What to search for.") }),
+    run: async ({ query }) => {
+      const words = query.toLowerCase().match(/[\p{L}\d]{2,}/gu) ?? [];
+      const results = found
+        .map((each) => {
+          const text = `${each.title} ${each.text}`.toLowerCase();
+          const hits = words.filter((word) => text.includes(word)).length;
+          return { ...each, hits };
+        })
+        .filter(({ hits }) => hits > 0)
+        .sort((a, b) => b.hits - a.hits);
+      return results.length > 0
+        ? results
+            .map(
+              ({ title, url, text }, at) =>
+                `${at + 1}. ${title}\n${url}\n${text}`,
+            )
+            .join("\n\n")
+        : "Nothing found.";
+    },
+  });
 
 async function attempt(name: string, logPath: string): Promise<Attempt> {
   const task = EVAL_TASKS.find((each) => each.name === name);
@@ -116,11 +146,12 @@ async function attempt(name: string, logPath: string): Promise<Attempt> {
       return page;
     },
   });
-  const tools = new Toolbox(
-    builtInTools.map((tool) =>
+  const tools = new Toolbox([
+    ...builtInTools.map((tool) =>
       tool.definition.name === "fetch_url" ? fetchPage : tool,
     ),
-  );
+    ...(task.search ? [searchIn(task.search)] : []),
+  ]);
 
   const startedAt = Date.now();
   let conversation: Conversation = {

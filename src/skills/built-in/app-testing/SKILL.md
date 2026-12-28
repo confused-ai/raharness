@@ -1,7 +1,7 @@
 ---
 description: Test a web app in a real browser like a user would, and report what is broken. Use when the user wants to try out a local web app, or check a flow such as sign-up or checkout.
 metadata:
-  keywords: "test my web app, test the site, test the website, in a browser, in the browser, click through, checkout flow, try the form, sign-up form, sign-up flow, end-to-end test, e2e, smoke test, playwright, test that login works, test that sign-up works, test the login, test the checkout, like a real person, like a real user, go through the registration, localhost, does the site still work, works in the browser, click every, as a new visitor, still order, still sign up, still log in, still pay"
+  keywords: "test my web app, test the site, test the website, in a browser, in the browser, click through, checkout flow, try the form, sign-up form, sign-up flow, end-to-end test, e2e, smoke test, playwright, test that login works, test that sign-up works, test the login, test the checkout, like a real person, like a real user, go through the registration, localhost, does the site still work, works in the browser, click every, as a new visitor, still order, still sign up, still log in, still pay, can get from, see if a customer, see if a visitor, see if people can"
 ---
 
 1. Find out how it starts (README, package.json) and what matters most: usually signing in, the main action, and paying or sending. Write the list of what you will try before you start.
