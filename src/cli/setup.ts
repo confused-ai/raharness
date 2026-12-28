@@ -9,13 +9,28 @@ import { errorMessage } from "../errors";
 import { COMMAND, environmentFile } from "../installed";
 import { configureLogger } from "../logger";
 import { requestModel } from "../model/client";
+import { freeModels, rankedFreeModels } from "../model/free-models";
 import { KeyRefused, listModels } from "../model/model-list";
+import { isProviderName } from "../model/providers";
 import { readVariable, type Environment } from "../settings";
-import { findTarget, masked, TARGETS, type Target } from "./key-targets";
+import {
+  findTarget,
+  FREE_RANKING,
+  masked,
+  TARGETS,
+  type Target,
+} from "./key-targets";
 import { terminalQuestions, type Questions } from "./questions";
 
 const MAX_SHOWN = 15;
 const TEST_TIMEOUT_MS = 60_000;
+
+const FREE_NOTICE = `They cost nothing, but have limits:
+- OpenRouter allows 20 requests a minute and 50 a day, or 1000 a day once you have bought
+  credits for $10. One message often takes several requests.
+- Some of the services behind them may keep what you send and train on it. So do not use
+  them for private files, or forbid it first at https://openrouter.ai/settings/privacy
+`;
 
 export type SetupOptions = {
   /** Read for what is there already, and updated with what is saved. */
@@ -146,7 +161,7 @@ async function findModels(
     const now = { ...env, ...changes };
     const baseUrl = readVariable(now, urlName);
     try {
-      return await listModels(isGateway ? "anthropic" : id, {
+      return await listModels(isProviderName(id) ? id : "anthropic", {
         apiKey: keyName && readVariable(now, keyName),
         baseUrl: baseUrl && checkedUrl(urlName, baseUrl),
         signal: questions.signal,
@@ -163,6 +178,34 @@ async function findModels(
       if (!(error instanceof KeyRefused) || !keyName) return undefined;
       await askKey(target, options, changes);
     }
+  }
+}
+
+/** Without a key for the ranking, or if it fails, in the order of OpenRouter. */
+async function findFreeModels(
+  models: string[] = [],
+  { env, questions }: SetupOptions,
+  changes: SettingChanges,
+): Promise<string[]> {
+  const keyName = FREE_RANKING.keyName!;
+  const now = { ...env, ...changes };
+  const apiKey = readVariable(now, keyName);
+  if (!apiKey) return freeModels(models);
+  const baseUrl = readVariable(now, "FREE_LLM_ROUTER_BASE_URL");
+  try {
+    const ranked = await rankedFreeModels({
+      apiKey,
+      baseUrl: baseUrl && checkedUrl("FREE_LLM_ROUTER_BASE_URL", baseUrl),
+      signal: questions.signal,
+    });
+    return freeModels(models, ranked);
+  } catch (error) {
+    if (questions.signal.aborted) throw questions.signal.reason;
+    if (error instanceof KeyRefused) delete changes[keyName];
+    questions.say(
+      `The free models are shown without a ranking: ${errorMessage(error)}`,
+    );
+    return freeModels(models);
   }
 }
 
@@ -285,16 +328,25 @@ async function save(
 /** Asks for a key and a model, tries them, and saves them. */
 export async function setUp(options: SetupOptions): Promise<void> {
   const { env, file, questions, provider } = options;
-  const target = provider
+  const chosen = provider
     ? findTarget(provider.toLowerCase())
     : await chooseTarget(options);
+  const isFree = chosen.id === "free";
+  const target = isFree ? findTarget("openrouter") : chosen;
   const changes: SettingChanges = {};
-  questions.say(`\n${target.label}`);
+  questions.say(`\n${chosen.label}`);
+  if (isFree) questions.say(FREE_NOTICE);
   if (target.id === "anthropic") await leaveGateway(options, changes);
   await askDetails(target, options, changes);
   await askKey(target, options, changes);
 
-  let models = await findModels(target, options, changes);
+  if (isFree) await askKey(FREE_RANKING, options, changes);
+
+  const load = async (): Promise<string[] | undefined> => {
+    const found = await findModels(target, options, changes);
+    return isFree ? findFreeModels(found, options, changes) : found;
+  };
+  let models = await load();
   let id = "";
   for (let isReady = false; !isReady;) {
     if (!id) {
@@ -316,7 +368,7 @@ export async function setUp(options: SetupOptions): Promise<void> {
     switch (await questions.ask("Number: ")) {
       case "1":
         await askKey(target, options, changes);
-        models = await findModels(target, options, changes);
+        models = await load();
         break;
       case "2":
         id = "";

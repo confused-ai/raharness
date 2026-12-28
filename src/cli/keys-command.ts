@@ -8,7 +8,7 @@ import {
 } from "../gate/site-keys";
 import { COMMAND, environmentFile } from "../installed";
 import { readVariable, type Environment } from "../settings";
-import { findTarget, isInUse, masked, TARGETS } from "./key-targets";
+import { findTarget, isInUse, KEY_OWNERS, masked } from "./key-targets";
 import { terminalQuestions, type Questions } from "./questions";
 
 /** The keys that are set, without showing them, and where they come from. */
@@ -18,7 +18,7 @@ export function describeKeys(
   file: string,
   siteKeys: SiteKey[] = [],
 ): string {
-  const rows = TARGETS.flatMap((target) => {
+  const rows = KEY_OWNERS.flatMap((target) => {
     const key = target.keyName && readVariable(env, target.keyName);
     if (!key) return [];
     const from =
@@ -67,7 +67,7 @@ export async function removeKey(
   env: Environment,
   file: string,
 ): Promise<string> {
-  const target = findTarget(id.toLowerCase());
+  const target = findTarget(id.toLowerCase(), KEY_OWNERS);
   const { keyName } = target;
   if (!keyName) return `${target.label}: there is no key to delete.`;
   const saved = (await readSettings(file))[keyName];

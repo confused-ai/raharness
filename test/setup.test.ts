@@ -120,7 +120,7 @@ test("adds a key, tries the model with it, and uses it from then on", async () =
   const env: Environment = { ANTHROPIC_BASE_URL: model.url };
   const { questions, hidden, left, output } = scripted([
     ["Number or name", "nobody"],
-    ["Number or name", "1"],
+    ["Number or name", "2"],
     ["Key", "has a space"],
     ["Key", KEY],
     ["Name of the model", "claude-test"],
@@ -186,6 +186,104 @@ test("keeps offering the model that was used before", async () => {
   expect(parse(await readFile(file, "utf8"))).toEqual({
     AI_MODEL: "anthropic:claude-test",
     AI_MODELS: "ollama:other,ollama:mine",
+  });
+});
+
+/** The list of OpenRouter at /api/v1, and the ranking of freellmrouter.com at /ranking. */
+function startFree(ranked: string[]) {
+  const seen: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    fetch(request) {
+      const { pathname, search } = new URL(request.url);
+      const key = request.headers.get("authorization");
+      seen.push(`${key} ${pathname}${search}`);
+      if (pathname === "/api/v1/models")
+        return Response.json({
+          data: [
+            "paid/best",
+            "a/slow:free",
+            "b/good:free",
+            "openrouter/free",
+          ].map((id) => ({ id })),
+        });
+      if (pathname !== "/ranking/models/ids")
+        return new Response("no", { status: 404 });
+      return key === "Bearer ranking-key"
+        ? Response.json({ ids: ranked, count: ranked.length, requestId: "1" })
+        : Response.json({ error: "Invalid key" }, { status: 401 });
+    },
+  });
+  const url = `http://localhost:${server.port}`;
+  return {
+    env: {
+      OPENROUTER_BASE_URL: `${url}/api/v1`,
+      FREE_LLM_ROUTER_BASE_URL: `${url}/ranking`,
+    },
+    seen,
+    [Symbol.dispose]: () => void server.stop(true),
+  };
+}
+
+test("offers only models that are free, those that work best first", async () => {
+  const folder = await enterWorkspace();
+  using free = startFree(["paid/best", "b/good:free", "gone:free"]);
+  const file = join(folder, ".env");
+  const env: Environment = { ...free.env };
+  const { questions, hidden, left, output } = scripted([
+    ["Number or name", "1"],
+    ["Key", KEY],
+    ["Key", "ranking-key"],
+    ["Number, name", "1"],
+    // The server only knows lists, so the request fails.
+    ["Number", "3"],
+  ]);
+  await setUp({ env, file, questions });
+  expect(left).toEqual([]);
+  expect(hidden).toHaveLength(2);
+  expect(output()).toContain("50 a day");
+  expect(output()).toContain("train on it");
+  expect(output()).toContain(
+    "   1  b/good:free\n   2  openrouter/free\n   3  a/slow:free\n",
+  );
+  expect(output()).not.toContain("paid/best");
+  // Neither service gets the key of the other.
+  expect(free.seen.slice(0, 2)).toEqual([
+    `Bearer ${KEY} /api/v1/models`,
+    "Bearer ranking-key /ranking/models/ids?useCase=tools&sort=leastIssues&timeRange=24h",
+  ]);
+  expect(parse(await readFile(file, "utf8"))).toEqual({
+    OPENROUTER_API_KEY: KEY,
+    FREE_LLM_ROUTER_API_KEY: "ranking-key",
+    AI_MODEL: "openrouter:b/good:free",
+  });
+
+  const keys = describeKeys(env, {}, file);
+  expect(keys).toContain("free-llm-router");
+  expect(keys.match(/^openrouter /gm)).toHaveLength(1);
+  expect(keys).not.toMatch(/^free /m);
+  expect(await removeKey("free-llm-router", env, file)).toContain("Deleted");
+});
+
+test.each([
+  ["", "Free models"],
+  ["wrong-key", "does not accept this key"],
+])("offers free models without a ranking, key '%s'", async (key, said) => {
+  const folder = await enterWorkspace();
+  using free = startFree([]);
+  const file = join(folder, ".env");
+  const { questions, output } = scripted([
+    ["Key", KEY],
+    ["Key", key],
+    ["Number, name", "1"],
+    ["Number", "3"],
+  ]);
+  await setUp({ env: { ...free.env }, file, questions, provider: "free" });
+  expect(output()).toContain(said);
+  expect(free.seen.some((line) => line.includes("/ranking"))).toBe(key !== "");
+  expect(parse(await readFile(file, "utf8"))).toEqual({
+    OPENROUTER_API_KEY: KEY,
+    AI_MODEL: "openrouter:openrouter/free",
   });
 });
 
