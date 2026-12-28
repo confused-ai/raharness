@@ -11,6 +11,7 @@ Ask for a slide deck, a research report, a tidy Downloads folder, a video or a w
 Raharness makes it on your computer, with the AI model you choose.
 
 [![Release](https://img.shields.io/github/v/release/confused-ai/raharness?color=1ac18a&label=release)](https://github.com/confused-ai/raharness/releases/latest)
+[![CI](https://github.com/confused-ai/raharness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/confused-ai/raharness/actions/workflows/ci.yml)
 [![License: ISC](https://img.shields.io/badge/license-ISC-1ac18a)](LICENSE)
 ![macOS, Linux and Windows](https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-0d211e)
 
@@ -139,9 +140,14 @@ bun run prices           # updates the prices of the models
 
 How it is built, and why, is in the [design](docs/harness-spec.md).
 
-To release, change `version` in `package.json`, commit it, then tag that commit and push the
-tag: `git tag v1.2.3 && git push origin v1.2.3`. [The workflow](.github/workflows/release.yml)
-builds all systems, tests every build on its own system, and publishes only if all tests pass.
+Every push and pull request is [checked](.github/workflows/ci.yml): types, format, known
+vulnerabilities, and all tests on macOS and Linux.
+
+To release, open [New version](https://github.com/confused-ai/raharness/actions/workflows/new-version.yml),
+click **Run workflow** and choose patch, minor or major. That raises the version and tags it, and
+[the release](.github/workflows/release.yml) builds all systems, tests every build on its own
+system, and publishes only if all tests pass. Commits that start with `feat:`, `fix:` or `perf:`
+are listed in its notes.
 
 ## License
 

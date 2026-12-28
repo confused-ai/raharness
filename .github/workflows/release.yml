@@ -44,20 +44,9 @@ jobs:
             dist/install.ps1
             dist/SHA256SUMS
 
-  test:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        part: [0, 1, 2]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - run: bun install --frozen-lockfile
-      - name: Run every third test file
-        run: bun test $(ls test/*.test.ts | awk 'NR % 3 == ${{ matrix.part }}')
+  # The same checks and tests as for every push.
+  ci:
+    uses: ./.github/workflows/ci.yml
 
   test-installed:
     needs: build
@@ -114,16 +103,50 @@ jobs:
 
   publish:
     if: github.ref_type == 'tag'
-    needs: [test, test-installed, test-installed-alpine]
+    needs: [ci, test-installed, test-installed-alpine]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The notes list what changed since the last version.
       - uses: actions/download-artifact@v8
         with:
           name: release
           path: dist
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - name: Write the notes
+        run: scripts/release-notes.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > notes.md
+      - name: Publish
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file notes.md --title "Raharness $GITHUB_REF_NAME" "$kind"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # What users do: the public command, with nothing of this repository there.
+  install:
+    name: Install on ${{ matrix.runner }}
+    needs: publish
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, ubuntu-latest, windows-latest]
+    env:
+      RAHARNESS_VERSION: ${{ github.ref_name }}
+      FROM: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
+    steps:
+      - name: Install
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL "$FROM/install.sh" | sh
+          test "v$("$HOME/.local/bin/raharness" --version)" = "$RAHARNESS_VERSION"
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm "$env:FROM/install.ps1" | iex
+          if ("v$(raharness --version)" -ne $env:RAHARNESS_VERSION) { throw "Another version was installed." }

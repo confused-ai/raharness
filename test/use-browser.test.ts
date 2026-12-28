@@ -278,9 +278,7 @@ browserTest(
     expect(text).toMatch(/button "Buy", in "Green mug"\]/);
     const element = Number(/\[(\d+) button "Delete", in "Red/.exec(text)?.[1]);
     const { reason } = await run({ action: "click", site, element });
-    expect(reason).toBe(
-      `Clicks the button "Delete", in "Red mug" on ${site}.`,
-    );
+    expect(reason).toBe(`Clicks the button "Delete", in "Red mug" on ${site}.`);
   },
   30_000,
 );
@@ -481,7 +479,9 @@ test("rules and approvals know which site a call is about", async () => {
   expect(
     await rules.find("allow", call({ action: "open", url: "https://b.com" })),
   ).toBeUndefined();
-  expect(approvalScope(click)?.label).toBe("clicks, typing and keys on shop.com");
+  expect(approvalScope(click)?.label).toBe(
+    "clicks, typing and keys on shop.com",
+  );
   expect(approvalScope(open)?.label).toContain("https://shop.com");
   const outside = new OutsideText();
   outside.add(open);

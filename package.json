@@ -11,6 +11,8 @@
   "scripts": {
     "start": "bun run main.ts",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "bun test",
     "build": "bun run scripts/build.ts",
     "test:installed": "bun run scripts/build.ts --test",
@@ -53,6 +55,7 @@
     "@types/bun": "^1.5.0",
     "@types/json-schema": "^7.0.15",
     "@types/react": "^19.3.4",
+    "prettier": "3.10.3",
     "typescript": "^7.1.2"
   }
 }

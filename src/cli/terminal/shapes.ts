@@ -51,13 +51,14 @@ function shapes(
 ): Shape[] {
   const part = fromEnd ? text.slice(-MAX_CHARS) : text.slice(0, MAX_CHARS);
   const lines = part.split("\n").filter((line) => line.trim() !== "");
-  return (fromEnd ? lines.slice(-MAX_SHAPES) : lines.slice(0, MAX_SHAPES))
-    .map((line) => {
+  return (fromEnd ? lines.slice(-MAX_SHAPES) : lines.slice(0, MAX_SHAPES)).map(
+    (line) => {
       const rest = line.trim();
       const start = line.slice(0, line.indexOf(rest[0]));
       const indent = start.replaceAll("\t", "  ").length;
       return { indent, length: rest.length, tone: toneOf(rest) };
-    });
+    },
+  );
 }
 
 type Call = Pick<ToolUseBlock, "name" | "input">;
