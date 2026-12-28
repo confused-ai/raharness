@@ -144,7 +144,7 @@ Every push and pull request is [checked](.github/workflows/ci.yml): types, forma
 vulnerabilities, and all tests on macOS and Linux.
 
 To release, open [New version](https://github.com/confused-ai/raharness/actions/workflows/new-version.yml),
-click **Run workflow** and choose patch, minor or major. That raises the version and tags it, and
+click **Run workflow** and choose patch, minor or major. That tags the next version, and
 [the release](.github/workflows/release.yml) builds all systems, tests every build on its own
 system, and publishes only if all tests pass. Commits that start with `feat:`, `fix:` or `perf:`
 are listed in its notes.

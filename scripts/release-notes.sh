@@ -6,7 +6,8 @@ set -eu
 
 tag="$1"
 address="https://github.com/$2"
-before="$(git describe --tags --abbrev=0 --match 'v*' "$tag^" 2>/dev/null || true)"
+# By number, as the commit of an earlier version is only on its tag.
+before="$(git tag --list 'v*' --sort=v:refname | grep -v -- - | awk -v tag="$tag" '$0 == tag { print last } { last = $0 }')"
 
 cat <<NOTES
 **macOS, Linux and WSL**
