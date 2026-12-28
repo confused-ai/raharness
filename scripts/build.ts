@@ -106,6 +106,7 @@ async function build(system: string): Promise<string> {
   });
   await cp(fonts, join(assets, "fonts"), { recursive: true });
   await cp(join(root, ".env.example"), join(folder, "env.example"));
+  await cp(join(root, "LICENSE"), join(folder, "LICENSE"));
 
   const archive = join(
     dist,
