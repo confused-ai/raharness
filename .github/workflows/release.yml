@@ -1,5 +1,5 @@
-# Builds raharness for every system, tests each build where it will run, and
-# publishes the release. Start it with a tag that is the version in package.json:
+# Builds raharness for every system, tests each build where it will run, except
+# that for Macs with Apple chips, and publishes the release. Start it with a tag that is the version in package.json:
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 #
@@ -18,8 +18,8 @@ env:
   BUN_VERSION: "1.3.14"
 
 jobs:
-  # On a Mac, which is needed to sign the programs for Macs. GitHub has more of
-  # those with Intel, and drops jobs that wait too long for one.
+  # The only job on a Mac, which is needed to sign the programs for Macs. GitHub has
+  # more of those with Intel, and drops jobs that wait too long for one.
   build:
     runs-on: macos-15-intel
     timeout-minutes: 20
@@ -34,6 +34,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run build --all
+      - name: Test the program for Macs with Intel
+        run: bun test --timeout 30000 test/installed.test.ts
+        env:
+          RAHARNESS_ARCHIVE: dist/raharness-darwin-x64.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: release
@@ -58,8 +62,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: darwin-arm64, runner: macos-latest, file: tar.gz }
-          - { system: darwin-x64, runner: macos-15-intel, file: tar.gz }
           - { system: linux-x64, runner: ubuntu-latest, file: tar.gz }
           - { system: linux-arm64, runner: ubuntu-24.04-arm, file: tar.gz }
           - { system: windows-x64, runner: windows-latest, file: zip }
@@ -135,7 +137,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, ubuntu-latest, windows-latest]
+        runner: [ubuntu-latest, windows-latest]
     env:
       RAHARNESS_VERSION: ${{ github.ref_name }}
       FROM: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}

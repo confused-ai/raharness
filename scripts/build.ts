@@ -14,7 +14,7 @@ import { chmod, cp, mkdir, readdir, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { $ } from "bun";
 import { mapWithLimit } from "../src/concurrency";
-import { name, version } from "../package.json";
+import { version } from "../package.json";
 import { makeMacApp } from "./macos-app";
 import { setWindowsDetails } from "./windows-program";
 
@@ -29,6 +29,9 @@ const TARGETS: Record<string, Bun.Build.CompileTarget> = {
   "windows-x64": "bun-windows-x64-baseline",
   "windows-arm64": "bun-windows-arm64",
 };
+
+/** What people see. The installers look for the Mac app under this name. */
+const name = "Raharness";
 
 const root = join(import.meta.dir, "..");
 const dist = join(root, "dist");

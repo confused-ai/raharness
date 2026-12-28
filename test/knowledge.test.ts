@@ -290,8 +290,9 @@ test("someone who waits can be stopped, and a dead owner does not block", async 
   never.reject(new Error("failed"));
   await expect(stuck).rejects.toThrow("failed");
 
-  expect(store.claim("key", "dead", 20)).toBe(true);
+  expect(store.claim("key", "dead", 60_000)).toBe(true);
   expect(store.claim("key", "next", 20)).toBe(false);
+  expect(store.claim("key", "dead", 1)).toBe(true);
   await Bun.sleep(30);
   expect(store.claim("key", "next", 20)).toBe(true);
   store.close();
